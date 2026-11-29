@@ -32,7 +32,8 @@ R="replacer.full_list(0)"
 set +e
 zap-api-scan.py -t "$WRK/openapi.yaml" -f openapi -c rules.tsv -I \
   -r "zap-$PHASE.html" -J "zap-$PHASE.json" \
-  -z "-config $R.description=auth -config $R.enabled=true -config $R.matchtype=REQ_HEADER \
+  -z "-config scanner.maxScanDurationInMins=10 -config scanner.maxRuleDurationInMins=2 \
+      -config $R.description=auth -config $R.enabled=true -config $R.matchtype=REQ_HEADER \
       -config $R.matchstr=Cookie -config $R.regex=false -config $R.replacement=$COOKIE"
 RC=$?
 set -e

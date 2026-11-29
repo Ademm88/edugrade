@@ -1,0 +1,22 @@
+[
+ {
+  "RuleID": "edugrade-api-key",
+  "Description": "Clé d'API EduGrade (fictive)",
+  "StartLine": 27,
+  "EndLine": 27,
+  "StartColumn": 49,
+  "EndColumn": 76,
+  "Match": "REDACTED",
+  "Secret": "REDACTED",
+  "File": "app/app.py",
+  "SymlinkFile": "",
+  "Commit": "239c2b745b8ca1680b3c634c173feb5b2eb53525",
+  "Entropy": 4.664498,
+  "Author": "merfus",
+  "Email": "merfus@gmail.com",
+  "Date": "2026-11-29T12:34:02Z",
+  "Message": "État initial volontairement vulnérable (V1-V5)\n\nApplication EduGrade, Dockerfile multi-étapes, Compose, manifestes K8s,\npipeline GitLab et documentation. Failles volontaires pour la démonstration :\ninjection SQL, IDOR, secret fictif codé en dur, dépendances anciennes,\ndivulgation d'erreurs.\n\nCo-Authored-By: Claude Opus 5.5 \u003cnoreply@anthropic.com\u003e",
+  "Tags": [],
+  "Fingerprint": "239c2b745b8ca1680b3c634c173feb5b2eb53525:app/app.py:edugrade-api-key:27"
+ }
+]

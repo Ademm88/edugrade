@@ -1,15 +1,56 @@
-### Avant NetworkPolicy
+### Cluster et application (avant NetworkPolicy)
 $ kubectl get nodes
 NAME                     STATUS   ROLES           AGE   VERSION
-edugrade-control-plane   Ready    control-plane   20m   v1.37.0
-$ kubectl -n edugrade get pods -o wide
-NAME                      READY   STATUS    RESTARTS   AGE     IP                NODE                     NOMINATED NODE   READINESS GATES
-backend-98d94489d-g4m9z   1/1     Running   0          2m2s    192.168.124.204   edugrade-control-plane   <none>           <none>
-db-0                      1/1     Running   0          7m36s   192.168.124.200   edugrade-control-plane   <none>           <none>
-$ curl localhost:8080/health
-
+edugrade-control-plane   Ready    control-plane   46m   v1.37.0
+$ kubectl -n edugrade get pods
+NAME                      READY   STATUS    RESTARTS       AGE
+backend-98d94489d-g4m9z   1/1     Running   1 (7m3s ago)   28m
+db-0                      1/1     Running   0              33m
 $ kubectl -n edugrade exec deploy/backend -- id
-Unable to connect to the server: net/http: TLS handshake timeout
-$ connexion alice (compte fictif)
+uid=10001(app) gid=10001(app) groups=10001(app)
+$ curl localhost:8080/health
+{"status":"ok"}
+
+$ connexion alice + /api/my-grades
+{"message":"connect\u00e9","role":"student"}
+
+[{"comment":"Note fictive de d\u00e9monstration","course":"Maths","grade":"14.50","id":1},{"comment":"Note fictive de d\u00e9monstration","course":"R\u00e9seaux
 
 
+### Application de la NetworkPolicy
+$ kubectl apply -f k8s/30-networkpolicy.yaml
+networkpolicy.networking.k8s.io/default-deny-all created
+networkpolicy.networking.k8s.io/allow-ingress-to-backend created
+networkpolicy.networking.k8s.io/allow-backend-egress created
+networkpolicy.networking.k8s.io/allow-db-from-backend created
+NAME                       POD-SELECTOR   AGE
+allow-backend-egress       app=backend    0s
+allow-db-from-backend      app=db         0s
+allow-ingress-to-backend   app=backend    0s
+default-deny-all           <none>         0s
+
+### Après NetworkPolicy : l'application fonctionne toujours
+$ curl localhost:8080/health
+{"status":"ok"}
+
+{"message":"connect\u00e9","role":"student"}
+
+[{"comment":"Note fictive de d\u00e9monstration","course":"Maths","grade":"14.50","id":1},{"comment":"Note fictive de d\u00e9monstration","course":"R\u00e9seaux
+
+
+### Segmentation : pod non autorisé (label app=intrus) → db:5432 (doit échouer)
+$ kubectl -n edugrade run intrus --rm -i --restart=Never --image=edugrade-backend:1.0.0 --labels=app=intrus -- python -c "socket.create_connection(('db',5432),3)"
+All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
+If you don't see a command prompt, try pressing enter.
+BLOQUE : db:5432 injoignable (gaierror) - segmentation OK
+pod "intrus" deleted from edugrade namespace
+
+### Le backend ne peut pas sortir vers Internet (egress refusé)
+$ kubectl -n edugrade exec deploy/backend -- python -c "urlopen(http://1.1.1.1, timeout=4)"
+command terminated with exit code 1
+
+### Le backend joint bien la base (flux autorisé)
+db:5432 joignable depuis le backend
+
+### Segmentation par IP directe (sans DNS) : pod non autorisé → 192.168.124.200:5432
+BLOQUE : IP du pod db 192.168.124.200:5432 injoignable (TimeoutError) - segmentation OK

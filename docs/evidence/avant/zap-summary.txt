@@ -1,0 +1,7 @@
+WARN-NEW: A Server Error response code was returned by the server [100000] x 1 
+WARN-NEW: Unexpected Content-Type was returned [100001] x 105 
+WARN-NEW: X-Content-Type-Options Header Missing [10021] x 4 
+WARN-NEW: HTTP Only Site [10106] x 1 
+WARN-NEW: Cross-Origin-Resource-Policy Header Missing or Invalid [90004] x 4 
+FAIL-NEW: SQL Injection [40018] x 1 
+FAIL-NEW: 1	FAIL-INPROG: 0	WARN-NEW: 5	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 115

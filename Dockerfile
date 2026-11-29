@@ -11,6 +11,11 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 # Stage 2: Production runtime
 FROM python:3.11-slim AS runtime
 
+# Correctifs de sécurité Debian de l'image de base (ex. libzstd1 CVE-2026-124851 signalée par Trivy)
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app \
        --no-create-home --shell /usr/sbin/nologin app

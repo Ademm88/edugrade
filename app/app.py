@@ -159,6 +159,32 @@ def logout():
     return jsonify(message="déconnecté")
 
 
+@app.get("/api/me")
+def me():
+    """Session courante (pour l'interface) : identifiant et rôle uniquement."""
+    user = current_user()
+    if not user:
+        return jsonify(error="authentification requise"), 401
+    return jsonify(username=user["username"], role=user["role"])
+
+
+@app.get("/api/grades")
+def list_grades():
+    """Toutes les notes avec le nom de l'étudiant : réservé aux enseignants."""
+    denied = require_login()
+    if denied:
+        return denied
+    if current_user()["role"] != "teacher":
+        audit("access_denied", logging.WARNING, user=current_user()["username"], path=request.path)
+        return jsonify(error="réservé aux enseignants"), 403
+    with get_db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+        cur.execute(
+            "SELECT g.id, g.student_id, u.username, u.full_name, g.course, g.grade, g.comment "
+            "FROM grades g JOIN users u ON u.id = g.student_id ORDER BY u.username, g.course"
+        )
+        return jsonify(cur.fetchall())
+
+
 @app.get("/api/my-grades")
 def my_grades():
     denied = require_login()

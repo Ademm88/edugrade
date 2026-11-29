@@ -1,41 +1,296 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EduGrade</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
-    input, button { padding: .5rem; margin: .25rem 0; }
-    pre { background: #f4f4f4; padding: 1rem; overflow: auto; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduGrade — Portail de notes</title>
+<style>
+  :root {
+    --navy: #13233F; --navy-2: #1C3157; --ink: #182033; --soft: #5A6478; --line: #E3E6EC;
+    --paper: #F6F7F4; --card: #FFFFFF; --accent: #D9822B; --accent-2: #F3E3CF;
+    --ok: #237A4B; --ok-bg: #E3F2E9; --bad: #B23A3A; --bad-bg: #F8E4E4; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--ink); background: var(--paper); font-size: 15px; }
+  button, input { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* ---------- connexion ---------- */
+  .auth { display: grid; grid-template-columns: 1.05fr 1fr; min-height: 100vh; }
+  .brand { background: var(--navy); color: #EEF1F7; padding: 56px 64px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .brand::after { content: ""; position: absolute; right: -120px; bottom: -120px; width: 420px; height: 420px; border-radius: 50%; border: 56px solid rgba(217,130,43,.18); }
+  .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 22px; letter-spacing: .3px; }
+  .logo-mark { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; color: var(--navy); font-weight: 800; font-size: 20px; }
+  .brand h1 { font-size: 42px; line-height: 1.12; margin: 0 0 18px; max-width: 460px; font-weight: 700; }
+  .brand p { color: #B8C3D6; font-size: 17px; line-height: 1.55; max-width: 440px; margin: 0; }
+  .points { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; }
+  .points li { display: flex; gap: 12px; align-items: center; color: #DCE3EE; }
+  .points li span { width: 26px; height: 26px; border-radius: 50%; background: rgba(217,130,43,.22); color: var(--accent); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .brand small { color: #8E9BB2; font-size: 13px; }
+  .auth-panel { display: grid; place-items: center; padding: 40px; }
+  .auth-card { width: 100%; max-width: 400px; }
+  .auth-card h2 { font-size: 28px; margin: 0 0 6px; }
+  .auth-card .sub { color: var(--soft); margin: 0 0 28px; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 0 0 6px; color: var(--ink); }
+  .field { margin-bottom: 18px; }
+  input[type=text], input[type=password], input[type=number], input[type=search], select {
+    width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); outline: none; transition: border-color .15s, box-shadow .15s; }
+  input:focus { border-color: var(--navy-2); box-shadow: 0 0 0 3px rgba(28,49,87,.12); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 600; cursor: pointer; transition: transform .05s, background .15s; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--navy); color: #fff; width: 100%; padding: 13px; }
+  .btn-primary:hover { background: var(--navy-2); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn-ghost:hover { background: #fff; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .alert { border-radius: 10px; padding: 11px 14px; font-size: 14px; margin-bottom: 18px; }
+  .alert-bad { background: var(--bad-bg); color: var(--bad); }
+  .alert-ok { background: var(--ok-bg); color: var(--ok); }
+  .demo { margin-top: 26px; padding: 14px 16px; background: var(--accent-2); border-radius: 10px; font-size: 13px; color: #6B4A22; line-height: 1.5; }
+
+  /* ---------- application ---------- */
+  .topbar { background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 14px 32px; }
+  .topbar .logo { font-size: 18px; } .topbar .logo-mark { width: 32px; height: 32px; font-size: 16px; border-radius: 8px; }
+  .who { display: flex; align-items: center; gap: 14px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--navy); display: grid; place-items: center; font-weight: 700; text-transform: uppercase; }
+  .who .name { font-weight: 600; } .role { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.14); margin-left: 8px; }
+  .who .btn-ghost { color: #fff; border-color: rgba(255,255,255,.3); padding: 8px 14px; }
+  .who .btn-ghost:hover { background: rgba(255,255,255,.08); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px; }
+  .hello h2 { margin: 0 0 4px; font-size: 26px; } .hello p { margin: 0 0 24px; color: var(--soft); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  .stat .k { color: var(--soft); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .stat .v { font-size: 32px; font-weight: 700; margin-top: 6px; }
+  .stat .v small { font-size: 15px; color: var(--soft); font-weight: 500; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; margin-bottom: 24px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .panel-head h3 { margin: 0; font-size: 18px; }
+  .search { display: flex; gap: 8px; max-width: 360px; width: 100%; }
+  .search input { padding: 9px 12px; }
+  .search .btn { padding: 9px 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--soft); font-weight: 600; padding: 10px 12px; border-bottom: 1.5px solid var(--line); }
+  td { padding: 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  .grade { display: inline-block; min-width: 58px; text-align: center; font-weight: 700; padding: 4px 10px; border-radius: 8px; }
+  .g-high { background: var(--ok-bg); color: var(--ok); } .g-mid { background: var(--accent-2); color: #8A5418; } .g-low { background: var(--bad-bg); color: var(--bad); }
+  .muted { color: var(--soft); }
+  .empty { text-align: center; color: var(--soft); padding: 26px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1.2fr .7fr 1.6fr auto; gap: 10px; align-items: end; }
+  .form-row .field { margin: 0; }
+  .note { font-size: 13px; color: var(--soft); margin-top: 10px; }
+  footer { text-align: center; color: var(--soft); font-size: 12px; padding: 8px 0 28px; }
+  @media (max-width: 860px) { .auth { grid-template-columns: 1fr; } .brand { padding: 36px; } .stats { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body>
-  <h1>EduGrade</h1>
-  <section>
-    <h2>Connexion</h2>
-    <input id="u" placeholder="Identifiant"> <input id="p" type="password" placeholder="Mot de passe">
-    <button onclick="login()">Se connecter</button>
+
+<!-- ======================= CONNEXION ======================= -->
+<div id="auth" class="auth">
+  <aside class="brand">
+    <div class="logo"><div class="logo-mark">E</div>EduGrade</div>
+    <div>
+      <h1>Vos notes, en toute confidentialité.</h1>
+      <p>Le portail de notes de l'établissement : chaque étudiant consulte uniquement ses résultats, les enseignants gèrent les évaluations.</p>
+      <ul class="points">
+        <li><span>1</span>Accès par rôle : étudiant ou enseignant</li>
+        <li><span>2</span>Journaux de sécurité exploitables, sans aucun secret</li>
+        <li><span>3</span>Chaîne DevSecOps : chaque version est analysée avant déploiement</li>
+      </ul>
+    </div>
+    <small>Projet DevSecOps · ING-5-SSIR · TEK-UP University · données fictives</small>
+  </aside>
+
+  <section class="auth-panel">
+    <form class="auth-card" id="loginForm" autocomplete="on">
+      <h2>Connexion</h2>
+      <p class="sub">Identifiez-vous pour accéder à votre espace.</p>
+      <div id="loginError" class="alert alert-bad hidden" role="alert"></div>
+      <div class="field">
+        <label for="u">Identifiant</label>
+        <input id="u" type="text" autocomplete="username" placeholder="ex. alice" required>
+      </div>
+      <div class="field">
+        <label for="p">Mot de passe</label>
+        <input id="p" type="password" autocomplete="current-password" placeholder="••••••••" required>
+      </div>
+      <button class="btn btn-primary" type="submit">Se connecter</button>
+      <div class="demo"><b>Comptes de démonstration (fictifs)</b><br>Étudiants : alice, bob, chloe · Enseignant : prof.martin</div>
+    </form>
   </section>
-  <section>
-    <h2>Mes notes</h2>
-    <button onclick="call('/api/my-grades')">Afficher</button>
-  </section>
-  <section>
-    <h2>Rechercher un cours</h2>
-    <input id="q" placeholder="Maths"> <button onclick="call('/api/search?q='+encodeURIComponent(q.value))">Chercher</button>
-  </section>
-  <pre id="out">Application de démonstration — données fictives.</pre>
-  <script>
-    const out = document.getElementById('out');
-    async function call(url, opts) {
-      const r = await fetch(url, opts);
-      out.textContent = JSON.stringify(await r.json(), null, 2);
-    }
-    function login() {
-      call('/login', { method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ username: u.value, password: p.value }) });
-    }
-  </script>
+</div>
+
+<!-- ======================= APPLICATION ======================= -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="logo"><div class="logo-mark">E</div>EduGrade</div>
+    <div class="who">
+      <div class="avatar" id="avatar">?</div>
+      <div><span class="name" id="whoName"></span><span class="role" id="whoRole"></span></div>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">Déconnexion</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hello"><h2 id="helloTitle"></h2><p id="helloSub"></p></div>
+
+    <div class="stats">
+      <div class="stat"><div class="k" id="s1k">Moyenne</div><div class="v" id="s1v">–</div></div>
+      <div class="stat"><div class="k" id="s2k">Évaluations</div><div class="v" id="s2v">–</div></div>
+      <div class="stat"><div class="k" id="s3k">Meilleure note</div><div class="v" id="s3v">–</div></div>
+    </div>
+
+    <!-- Étudiant -->
+    <section class="panel" id="studentPanel">
+      <div class="panel-head">
+        <h3>Mes notes</h3>
+        <form class="search" id="searchForm">
+          <input id="q" type="search" placeholder="Rechercher un cours…" aria-label="Rechercher un cours">
+          <button class="btn btn-ghost" type="submit">Chercher</button>
+        </form>
+      </div>
+      <div id="searchInfo" class="alert hidden"></div>
+      <table><thead><tr><th>Cours</th><th>Note /20</th><th>Commentaire</th></tr></thead><tbody id="myRows"></tbody></table>
+    </section>
+
+    <!-- Enseignant -->
+    <section class="panel hidden" id="teacherPanel">
+      <div class="panel-head"><h3>Toutes les notes</h3><span class="muted" id="teacherCount"></span></div>
+      <table><thead><tr><th>Étudiant</th><th>Cours</th><th>Note /20</th><th>Commentaire</th></tr></thead><tbody id="allRows"></tbody></table>
+    </section>
+
+    <section class="panel hidden" id="addPanel">
+      <div class="panel-head"><h3>Saisir une note</h3></div>
+      <div id="addMsg" class="alert hidden"></div>
+      <form class="form-row" id="addForm">
+        <div class="field"><label for="aStudent">Étudiant</label><select id="aStudent" required></select></div>
+        <div class="field"><label for="aCourse">Cours</label><input id="aCourse" type="text" placeholder="Cloud" required></div>
+        <div class="field"><label for="aGrade">Note</label><input id="aGrade" type="number" min="0" max="20" step="0.25" required></div>
+        <div class="field"><label for="aComment">Commentaire</label><input id="aComment" type="text" placeholder="Optionnel"></div>
+        <button class="btn btn-accent" type="submit">Enregistrer</button>
+      </form>
+      <p class="note">Chaque saisie est journalisée (événement grade_created) sans la valeur de la note.</p>
+    </section>
+  </main>
+  <footer>EduGrade · projet pédagogique DevSecOps · toutes les données sont fictives</footer>
+</div>
+
+<script>
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  let students = {};   // id étudiant -> libellé (vue enseignant)
+
+  async function api(url, opts = {}) {
+    const r = await fetch(url, { credentials: "same-origin", ...opts });
+    let body = null;
+    try { body = await r.json(); } catch (e) { body = null; }
+    return { ok: r.ok, status: r.status, body };
+  }
+
+  // Toutes les données sont insérées avec textContent : aucune injection HTML possible (XSS stocké).
+  function cell(text, cls) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = text; return td; }
+  function gradeCell(value) {
+    const n = Number(value), td = document.createElement("td"), b = document.createElement("span");
+    b.className = "grade " + (n >= 14 ? "g-high" : n >= 10 ? "g-mid" : "g-low");
+    b.textContent = isNaN(n) ? String(value) : n.toFixed(2);
+    td.appendChild(b); return td;
+  }
+  function emptyRow(tbody, cols, text) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = cols; td.className = "empty"; td.textContent = text; tr.appendChild(td); tbody.appendChild(tr);
+  }
+  function show(el, text, kind) { el.textContent = text; el.className = "alert alert-" + kind; }
+  function setStats(grades, labels) {
+    const nums = grades.map(Number).filter((n) => !isNaN(n));
+    const avg = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+    $("s1k").textContent = labels[0]; $("s2k").textContent = labels[1]; $("s3k").textContent = labels[2];
+    $("s1v").textContent = avg === null ? "–" : avg.toFixed(2);
+    $("s2v").textContent = String(nums.length);
+    $("s3v").textContent = nums.length ? Math.max(...nums).toFixed(2) : "–";
+  }
+
+  function renderMine(rows) {
+    const tb = $("myRows"); tb.replaceChildren();
+    if (!rows.length) return emptyRow(tb, 3, "Aucune note trouvée.");
+    rows.forEach((g) => { const tr = document.createElement("tr");
+      tr.append(cell(g.course), gradeCell(g.grade), cell(g.comment || "—", "muted")); tb.appendChild(tr); });
+  }
+
+  async function loadStudent() {
+    const r = await api("/api/my-grades");
+    if (!r.ok) return;
+    renderMine(r.body); setStats(r.body.map((g) => g.grade), ["Moyenne générale", "Évaluations", "Meilleure note"]);
+  }
+
+  async function loadTeacher() {
+    const r = await api("/api/grades");
+    if (!r.ok) return;
+    const tb = $("allRows"); tb.replaceChildren(); students = {};
+    if (!r.body.length) emptyRow(tb, 4, "Aucune note.");
+    r.body.forEach((g) => { const tr = document.createElement("tr");
+      const who = document.createElement("td"); const b = document.createElement("b"); b.textContent = g.full_name;
+      const s = document.createElement("div"); s.className = "muted"; s.textContent = g.username; who.append(b, s);
+      tr.append(who, cell(g.course), gradeCell(g.grade), cell(g.comment || "—", "muted")); tb.appendChild(tr); });
+    const sel = $("aStudent"), keep = sel.value; sel.replaceChildren();
+    r.body.forEach((g) => { students[g.student_id] = g.full_name + " (" + g.username + ")"; });
+    Object.entries(students).forEach(([id, label]) => { const o = document.createElement("option"); o.value = id; o.textContent = label; sel.appendChild(o); });
+    if (keep) sel.value = keep;
+    const names = new Set(r.body.map((g) => g.username));
+    $("teacherCount").textContent = r.body.length + " notes · " + names.size + " étudiants";
+    setStats(r.body.map((g) => g.grade), ["Moyenne de la promotion", "Notes saisies", "Meilleure note"]);
+  }
+
+  async function enter(me) {
+    $("auth").classList.add("hidden"); $("app").classList.remove("hidden");
+    const teacher = me.role === "teacher";
+    $("avatar").textContent = me.username.charAt(0);
+    $("whoName").textContent = me.username;
+    $("whoRole").textContent = teacher ? "Enseignant" : "Étudiant";
+    $("helloTitle").textContent = "Bonjour " + me.username;
+    $("helloSub").textContent = teacher ? "Vue enseignant : toutes les évaluations de la promotion." : "Voici vos résultats du semestre.";
+    $("studentPanel").classList.toggle("hidden", teacher);
+    $("teacherPanel").classList.toggle("hidden", !teacher);
+    $("addPanel").classList.toggle("hidden", !teacher);
+    teacher ? await loadTeacher() : await loadStudent();
+  }
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const r = await api("/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: $("u").value.trim(), password: $("p").value }) });
+    $("p").value = "";
+    if (!r.ok) { show($("loginError"), "Identifiant ou mot de passe incorrect.", "bad"); return; }
+    $("loginError").className = "alert alert-bad hidden";
+    const me = await api("/api/me"); if (me.ok) enter(me.body);
+  });
+
+  $("searchForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = $("q").value;
+    const r = await api("/api/search?q=" + encodeURIComponent(q));
+    const info = $("searchInfo");
+    if (!r.ok) { show(info, (r.body && r.body.error) || "Erreur", "bad"); return; }
+    if (q) show(info, r.body.length + " résultat(s) pour « " + q + " »", "ok"); else info.className = "alert hidden";
+    renderMine(r.body.map((x) => ({ course: x.course, grade: x.grade, comment: "" })));
+  });
+
+  $("addForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const r = await api("/api/grades", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: Number($("aStudent").value), course: $("aCourse").value.trim(),
+                             grade: Number($("aGrade").value), comment: $("aComment").value.trim() }) });
+    if (r.ok) { show($("addMsg"), "Note enregistrée.", "ok"); $("addForm").reset(); loadTeacher(); }
+    else show($("addMsg"), (r.body && r.body.error) || "Erreur", "bad");
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    await api("/logout", { method: "POST" });
+    $("app").classList.add("hidden"); $("auth").classList.remove("hidden"); $("u").focus();
+  });
+
+  api("/api/me").then((r) => { if (r.ok) enter(r.body); });
+</script>
 </body>
 </html>

@@ -35,7 +35,7 @@
 <div class="cover">
   <div class="meta">DevSecOps / ING-5-SSIR · TEK-UP University · Rapport de sécurité</div>
   <h1>EduGrade — portail de notes sécurisé de bout en bout</h1>
-  <div class="meta">Auteur : … · Projet individuel · Thème EduGrade (notes d'autrui, rôles, injection) · Date : 30 novembre 2026</div>
+  <div class="meta">Auteur : <b>Adem Abouab</b> · Classe SSIRF-B · Projet individuel · Thème EduGrade (notes d'autrui, rôles, injection) · Date : 30 novembre 2026</div>
 </div>
 
 <div class="note"><b>Déclaration d'usage de l'IA.</b> Un assistant IA (Claude, Anthropic) a aidé à rédiger des scripts, des manifestes et ce rapport. Tout a été relu, exécuté et vérifié sur l'environnement local du projet. Les sorties citées proviennent d'exécutions réelles, conservées dans <code>docs/evidence/</code>. Toutes les données, tous les comptes et tous les secrets sont <b>fictifs</b>. Les tests offensifs ont visé uniquement l'instance locale du projet.</div>
@@ -123,7 +123,7 @@ if row and user["role"] != "teacher" and row["student_id"] != user["id"]:
 <li><b>Aucun secret ni <code>.git</code></b> : <code>.dockerignore</code> exclut <code>.git</code>, <code>.env</code>, clés et documentation. Le pipeline le vérifie (<code>id -u ≠ 0</code>, absence de <code>/app/.git</code> et <code>/app/.env</code>) et ajoute <code>trivy image --scanners secret</code>.</li>
 <li><b>Exécution</b> : Compose et Kubernetes en <code>read_only</code>, <code>cap_drop: ALL</code>, <code>no-new-privileges</code>, tmpfs pour <code>/tmp</code>, healthcheck.</li>
 </ul>
-<!--CONTAINER_PROOF-->
+<figure><img src="img/13-conteneur.png" style="width:100%"><figcaption>Figure 2 — Image <code>edugrade-backend</code> : uid 10001, aucun <code>.git</code> ni <code>.env</code>, pip absent.</figcaption></figure>
 
 <h2 class="pb">6. Pipeline CI/CD et politique de blocage</h2>
 <p><code>.gitlab-ci.yml</code> enchaîne : <b>tests</b> (pytest, 11 tests) → <b>SAST</b> Semgrep → <b>secrets</b> Gitleaks sur tout l'historique (<code>GIT_DEPTH: 0</code>, <code>--redact</code>) → <b>dépendances</b> Trivy fs → <b>build</b> (avec contrôles non-root et .git) → <b>analyse d'image</b> Trivy (vulnérabilités et secrets) → <b>publication</b> au registre GitLab (uniquement si tout est vert) → <b>déploiement de test</b> (image publiée et PostgreSQL lancés comme services, test de fumée) → <b>DAST</b> ZAP authentifié. Les secrets d'exécution sont des <b>variables CI masquées et protégées</b>.</p>
@@ -138,7 +138,11 @@ if row and user["role"] != "teacher" and row["student_id"] != user["id"]:
 <h3>Preuve du blocage</h3>
 <table>
 <tr><th>Scan</th><th>État initial (<code>v0-vulnerable</code>)</th><th>Après corrections (HEAD)</th></tr>
-<!--SCAN_TABLE-->
+<tr><td>Semgrep (ERROR)</td><td class="bad">1 — tainted-sql-string</td><td class="ok">0</td></tr>
+<tr><td>Gitleaks (historique complet)</td><td class="bad">1 fuite (REDACTED)</td><td class="ok">0 — « no leaks found », 12 commits</td></tr>
+<tr><td>Trivy deps (HIGH/CRITICAL corrigeables)</td><td class="bad">13 HIGH (Flask, Werkzeug, gunicorn, urllib3)</td><td class="ok">0</td></tr>
+<tr><td>Trivy image</td><td>—</td><td><span class="bad">1 HIGH</span> détectée par le pipeline (libzstd1, image de base) → corrigée, voir ci-dessous</td></tr>
+<tr><td>Tests unitaires</td><td>—</td><td class="ok">14/14</td></tr>
 </table>
 <!--PIPELINE_PROOF-->
 

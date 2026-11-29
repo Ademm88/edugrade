@@ -67,8 +67,8 @@ kind create cluster --name edugrade --config k8s/kind-config.yaml
 kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.28.0/manifests/calico.yaml
 kubectl -n kube-system rollout status ds/calico-node
 
-docker build --target runtime -t edugrade-backend:1.0.0 .
-kind load docker-image edugrade-backend:1.0.0 --name edugrade
+docker build --target runtime -t edugrade-backend:1.0.1 .
+kind load docker-image edugrade-backend:1.0.1 --name edugrade
 
 ./scripts/create-secrets.sh                      # Secret aléatoire, jamais versionné ni affiché
 kubectl apply -f k8s/00-namespace.yaml -f k8s/10-postgres.yaml -f k8s/20-backend.yaml

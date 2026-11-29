@@ -125,3 +125,21 @@ def test_security_headers_present(client):
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
     assert resp.headers["X-Frame-Options"] == "DENY"
     assert "frame-ancestors 'none'" in resp.headers["Content-Security-Policy"]
+
+
+# ------------------------------------------------------------------ liste enseignant (A01)
+def test_student_cannot_list_all_grades(client, monkeypatch):
+    use_cursor(monkeypatch, FakeCursor(rows=[BOB_GRADE]))
+    login_as(client, ALICE)
+    assert client.get("/api/grades").status_code == 403
+
+
+def test_teacher_can_list_all_grades(client, monkeypatch):
+    use_cursor(monkeypatch, FakeCursor(rows=[BOB_GRADE, ALICE_GRADE]))
+    login_as(client, TEACHER)
+    resp = client.get("/api/grades")
+    assert resp.status_code == 200 and len(resp.get_json()) == 2
+
+
+def test_me_requires_login(client):
+    assert client.get("/api/me").status_code == 401

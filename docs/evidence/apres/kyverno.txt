@@ -1,0 +1,25 @@
+$ kubectl apply -f k8s/40-kyverno-policies.yaml
+validatingpolicy.policies.kyverno.io/edugrade-require-non-root created
+validatingpolicy.policies.kyverno.io/edugrade-disallow-privilege-escalation created
+validatingpolicy.policies.kyverno.io/edugrade-require-limits-and-pinned-image created
+
+$ kubectl get validatingpolicies
+NAME                                       AGE   READY
+edugrade-disallow-privilege-escalation     9s    true
+edugrade-require-limits-and-pinned-image   8s    true
+edugrade-require-non-root                  9s    true
+
+### Test 1 : pod lancé en root (runAsUser 0) → doit être REFUSÉ
+$ kubectl -n edugrade run root-test --image=edugrade-backend:1.0.1 --overrides={"spec":{"securityContext":{"runAsUser":0}}}
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy edugrade-disallow-privilege-escalation failed: Pod refusé : allowPrivilegeEscalation: false obligatoire et conteneurs privilégiés interdits.; Policy edugrade-require-limits-and-pinned-image failed: Pod refusé : limites CPU et mémoire obligatoires (protection contre le déni de service).; Policy edugrade-require-non-root failed: Pod refusé : runAsNonRoot: true est obligatoire (pod ou chaque conteneur).
+
+### Test 2 : image busybox:latest, sans limites → doit être REFUSÉ
+$ kubectl -n edugrade run latest-test --image=busybox:latest
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy edugrade-require-non-root failed: Pod refusé : runAsNonRoot: true est obligatoire (pod ou chaque conteneur).; Policy edugrade-disallow-privilege-escalation failed: Pod refusé : allowPrivilegeEscalation: false obligatoire et conteneurs privilégiés interdits.; Policy edugrade-require-limits-and-pinned-image failed: Pod refusé : limites CPU et mémoire obligatoires (protection contre le déni de service).
+
+### Le déploiement conforme est accepté (redémarrage du backend)
+$ kubectl -n edugrade rollout restart deploy/backend
+deployment.apps/backend restarted
+Waiting for deployment "backend" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "backend" rollout to finish: 1 old replicas are pending termination...
+deployment "backend" successfully rolled out

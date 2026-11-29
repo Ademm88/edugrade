@@ -32,8 +32,8 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: backend
-          # Image chargée dans kind : kind load docker-image edugrade-backend:local --name edugrade
-          image: edugrade-backend:local
+          # Image chargée dans kind : kind load docker-image edugrade-backend:1.0.1 --name edugrade
+          image: edugrade-backend:1.0.1
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 8000 }]
           env:

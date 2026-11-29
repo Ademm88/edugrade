@@ -43,7 +43,7 @@ def login(page, user):
     page.fill("#u", user)
     page.fill("#p", SEED)
     page.click("button[type=submit]")
-    page.wait_for_selector("#app:not(.hidden)")
+    page.wait_for_selector("#app:not(.hidden)", timeout=90000)
     page.wait_for_timeout(800)
 
 
@@ -56,7 +56,7 @@ def group_app(b):
     page.fill("#u", "alice")
     page.fill("#p", "mauvais-mot-de-passe")
     page.click("button[type=submit]")
-    page.wait_for_selector("#loginError:not(.hidden)")
+    page.wait_for_selector("#loginError:not(.hidden)", timeout=90000)
     shot(page, "02-login-echec")
     login(page, "alice")
     shot(page, "03-etudiant")
@@ -87,8 +87,11 @@ def group_grafana(b):
     page.fill("input[name=password]", GRAFANA_PW)
     page.click("button[type=submit]")
     page.wait_for_timeout(2500)
-    page.goto(GRAFANA + "/d/edugrade-sec/edugrade?orgId=1&from=now-1h&to=now&kiosk")
-    page.wait_for_timeout(9000)
+    url = GRAFANA + "/d/edugrade-sec/edugrade?orgId=1&from=now-1h&to=now&kiosk"
+    page.goto(url)
+    page.wait_for_timeout(15000)
+    page.goto(url)  # 2e chargement : requêtes Loki en cache, moins de rejets
+    page.wait_for_timeout(15000)
     shot(page, "20-grafana-dashboard")
     q = '{namespace="edugrade"} |= "sqli_suspected"'
     import urllib.parse

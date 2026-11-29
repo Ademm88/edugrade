@@ -1,0 +1,10 @@
+$ kubectl -n edugrade logs deploy/backend --since=10m | grep -E "sqli_suspected|access_denied|login_failed|invalid_input"
+{"ts": "2026-11-29T14:36:06.817440+00:00", "level": "WARNING", "event": "login_failed", "user": "bob", "ip": "172.19.0.2"}
+{"ts": "2026-11-29T14:36:07.861840+00:00", "level": "WARNING", "event": "sqli_suspected", "user": "alice", "path": "/api/search", "ip": "172.19.0.2"}
+{"ts": "2026-11-29T14:36:08.192034+00:00", "level": "WARNING", "event": "access_denied", "user": "alice", "path": "/api/grades/4", "grade_id": 4, "ip": "172.19.0.2"}
+{"ts": "2026-11-29T14:36:10.175477+00:00", "level": "WARNING", "event": "login_failed", "user": "bob", "ip": "172.19.0.2"}
+{"ts": "2026-11-29T14:36:11.914362+00:00", "level": "WARNING", "event": "sqli_suspected", "user": "alice", "path": "/api/search", "ip": "172.19.0.2"}
+{"ts": "2026-11-29T14:36:12.237847+00:00", "level": "WARNING", "event": "access_denied", "user": "alice", "path": "/api/grades/4", "grade_id": 4, "ip": "172.19.0.2"}
+{"ts": "2026-11-29T14:36:13.852213+00:00", "level": "WARNING", "event": "login_failed", "user": "bob", "ip": "172.19.0.2"}
+{"ts": "2026-11-29T14:36:14.987857+00:00", "level": "WARNING", "event": "sqli_suspected", "user": "alice", "path": "/api/search", "ip": "172.19.0.2"}
+{"ts": "2026-11-29T14:36:15.325507+00:00", "level": "WARNING", "event": "access_denied", "user": "alice", "path": "/api/grades/4", "grade_id": 4, "ip": "172.19.0.2"}

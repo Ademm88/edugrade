@@ -1,0 +1,6 @@
+PASS: SQL Injection [40018]
+PASS: Application Error Disclosure [90022]
+WARN-NEW: A Server Error response code was returned by the server [100000] x 1 
+WARN-NEW: Unexpected Content-Type was returned [100001] x 118 
+WARN-NEW: HTTP Only Site [10106] x 1 
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 3	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 113

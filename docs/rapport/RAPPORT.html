@@ -43,6 +43,12 @@
 <h2>1. Présentation</h2>
 <p><b>EduGrade</b> est un portail de notes : un backend Flask (API JSON et interface web statique), une base PostgreSQL, et une authentification par session avec deux rôles, <b>enseignant</b> (lit toutes les notes, en ajoute) et <b>étudiant</b> (ne lit que ses propres notes). Les données sensibles fictives sont les notes, les commentaires, les noms et les hachages de mots de passe. L'application a d'abord été écrite <b>volontairement vulnérable</b> (tag Git <code>v0-vulnerable</code>), puis corrigée faille par faille, avec un commit par correction. Le projet couvre le cycle écrire → construire → tester → livrer → déployer → observer, avec une preuve vérifiable à chaque étape.</p>
 
+<div class="two">
+<figure><img src="img/01-login.png" style="width:100%"><figcaption>Figure A — Page de connexion.</figcaption></figure>
+<figure><img src="img/03-etudiant.png" style="width:100%"><figcaption>Figure B — Espace étudiant : uniquement ses notes.</figcaption></figure>
+</div>
+<figure><img src="img/06-enseignant.png" style="width:78%;display:block;margin:0 auto"><figcaption>Figure C — Espace enseignant : toutes les notes, saisie journalisée.</figcaption></figure>
+
 <h2>2. Architecture de référence</h2>
 <figure>
 <svg viewBox="0 0 760 300" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
@@ -126,7 +132,7 @@ if row and user["role"] != "teacher" and row["student_id"] != user["id"]:
 <figure><img src="img/13-conteneur.png" style="width:100%"><figcaption>Figure 2 — Image <code>edugrade-backend</code> : uid 10001, aucun <code>.git</code> ni <code>.env</code>, pip absent.</figcaption></figure>
 
 <h2 class="pb">6. Pipeline CI/CD et politique de blocage</h2>
-<p><code>.gitlab-ci.yml</code> enchaîne : <b>tests</b> (pytest, 11 tests) → <b>SAST</b> Semgrep → <b>secrets</b> Gitleaks sur tout l'historique (<code>GIT_DEPTH: 0</code>, <code>--redact</code>) → <b>dépendances</b> Trivy fs → <b>build</b> (avec contrôles non-root et .git) → <b>analyse d'image</b> Trivy (vulnérabilités et secrets) → <b>publication</b> au registre GitLab (uniquement si tout est vert) → <b>déploiement de test</b> (image publiée et PostgreSQL lancés comme services, test de fumée) → <b>DAST</b> ZAP authentifié. Les secrets d'exécution sont des <b>variables CI masquées et protégées</b>.</p>
+<p>Le pipeline utilisé est <b>GitHub Actions</b> (<code>.github/workflows/devsecops.yml</code>, dépôt <code>github.com/Ademm88/edugrade</code>) ; une variante équivalente <code>.gitlab-ci.yml</code> est fournie. Il enchaîne : <b>tests</b> (pytest, 11 tests) → <b>SAST</b> Semgrep → <b>secrets</b> Gitleaks sur tout l'historique (<code>GIT_DEPTH: 0</code>, <code>--redact</code>) → <b>dépendances</b> Trivy fs → <b>build</b> (avec contrôles non-root et .git) → <b>analyse d'image</b> Trivy (vulnérabilités et secrets) → <b>publication</b> au registre GHCR depuis <code>main</code> (uniquement si tout est vert) → <b>déploiement de test</b> (image publiée et PostgreSQL lancés comme services, test de fumée) → <b>DAST</b> ZAP authentifié. Les secrets d'exécution sont des <b>secrets GitHub</b> ou, à défaut, des valeurs aléatoires générées et masquées (<code>::add-mask::</code>) pour l'instance éphémère.</p>
 <table>
 <tr><th>Contrôle</th><th>Le pipeline échoue si…</th><th>Justification</th></tr>
 <tr><td>Gitleaks</td><td>≥ 1 secret (règles par défaut + règle maison <code>eg_live_…</code>)</td><td>Un secret poussé est compromis : tolérance zéro</td></tr>
@@ -144,7 +150,11 @@ if row and user["role"] != "teacher" and row["student_id"] != user["id"]:
 <tr><td>Trivy image</td><td>—</td><td><span class="bad">1 HIGH</span> détectée par le pipeline (libzstd1, image de base) → corrigée, voir ci-dessous</td></tr>
 <tr><td>Tests unitaires</td><td>—</td><td class="ok">14/14</td></tr>
 </table>
-<!--PIPELINE_PROOF-->
+<h3>Blocage réel, constaté sur GitHub</h3>
+<p>Le premier pipeline poussé a <b>échoué à l'étape « analyse d'image »</b> : Trivy a trouvé une vulnérabilité HIGH corrigeable (<code>libzstd1</code>, CVE-2026-124851) dans l'image de base Debian, que personne n'avait introduite volontairement. La publication et le DAST ont été <b>sautés</b>. Correction : application des correctifs Debian dans l'étape <code>runtime</code> du Dockerfile, puis nouvelle analyse : 0 vulnérabilité, étape verte. Second cas, volontaire : un secret fictif <code>eg_live_…</code> poussé sur la branche <code>demo/secret</code> a fait échouer le job <code>secrets Gitleaks</code> (valeur masquée) ; build, analyse d'image, publication et DAST n'ont pas été exécutés. La branche a ensuite été supprimée : le secret n'a jamais atteint <code>main</code>.</p>
+<figure><img src="img/31-github-run-3.png" style="width:100%"><figcaption>Figure 3 bis — Secret fictif poussé : Gitleaks bloque le pipeline.</figcaption></figure>
+<figure><img src="img/31-github-run-1.png" style="width:100%"><figcaption>Figure 3 — Pipeline bloqué par l'analyse d'image : publication et DAST non exécutés.</figcaption></figure>
+<figure><img src="img/31-github-run-2.png" style="width:100%"><figcaption>Figure 4 — Après correction : toutes les étapes sont vertes.</figcaption></figure>
 
 <h2>7. Gestion des secrets</h2>
 <ul>
@@ -166,15 +176,34 @@ if row and user["role"] != "teacher" and row["student_id"] != user["id"]:
 <li><b>NetworkPolicy</b> : <code>default-deny-all</code> (Ingress et Egress), puis seulement : entrée sur le backend :8000 ; sortie du backend vers <code>db:5432</code> et le DNS ; entrée sur la base depuis le backend uniquement.</li>
 <li><b>Bonus Kyverno</b> (Enforce) : non-root obligatoire, pas de conteneur privilégié ni d'escalade de privilèges, limites obligatoires, tag <code>:latest</code> interdit.</li>
 </ul>
-<!--K8S_PROOF-->
+<p><b>Preuves (exécution réelle, <code>docs/evidence/apres/k8s.txt</code> et <code>kyverno.txt</code>) :</b> les pods backend et db sont <i>Running</i> ; <code>id</code> dans le backend renvoie <code>uid=10001(app)</code> ; connexion et lecture des notes fonctionnent <b>avant et après</b> la NetworkPolicy ; un pod non autorisé (label <code>app=intrus</code>) n'atteint pas l'IP du pod db sur 5432 (<code>TimeoutError</code>) ; le backend ne sort pas vers Internet ; le backend joint toujours la base. Kyverno refuse un pod root et un pod <code>busybox:latest</code> sans limites, et accepte le déploiement conforme.</p>
+<figure><img src="img/14-k8s-segmentation.png" style="width:100%"><figcaption>Figure 5 — Déploiement, NetworkPolicy et test de segmentation.</figcaption></figure>
+<figure><img src="img/17-kyverno.png" style="width:100%"><figcaption>Figure 6 — Kyverno : admission refusée pour des pods non conformes.</figcaption></figure>
 
 <h2 class="pb">9. Tests de sécurité dynamiques (DAST)</h2>
 <p><b>Outil :</b> OWASP ZAP (<code>zap-api-scan.py</code>), à partir d'une description OpenAPI de l'API (<code>dast/openapi.template.yaml</code>). Le scan est <b>authentifié</b> : <code>dast/zap_scan.sh</code> se connecte avec le compte fictif alice et ZAP injecte le cookie de session (replacer) dans chaque requête, sinon <code>/api/search</code> renverrait 401 et l'injection resterait invisible. <b>Périmètre :</b> <code>scripts/run_zap.sh</code> refuse toute cible autre que localhost ; en CI, la cible est le service éphémère <code>app</code> du job.</p>
-<!--DAST_PROOF-->
+<table>
+<tr><th>Alerte ZAP (règle)</th><th>Faille</th><th>Avant — <code>v0-vulnerable</code> (Compose :8000)</th><th>Après — 1.0.1 sur kind (:8080)</th></tr>
+<tr><td>SQL Injection (40018) — <b>FAIL</b></td><td>V1</td><td class="bad">Confirmée : <code>/api/search?q='</code> → 500 avec erreur SQL</td><td class="ok">PASS (non confirmée)</td></tr>
+<tr><td>Server Error 500 (100000)</td><td>V5</td><td class="bad">Erreur PostgreSQL et requête renvoyées</td><td>1 occurrence : octet NUL → message générique, rien de divulgué ; durci ensuite (400, version 1.0.2)</td></tr>
+<tr><td>X-Content-Type-Options manquant (10021)</td><td>config.</td><td class="bad">4 URL</td><td class="ok">Absente (en-têtes ajoutés)</td></tr>
+<tr><td>Cross-Origin-Resource-Policy (90004)</td><td>config.</td><td class="bad">4 URL</td><td class="ok">Absente</td></tr>
+<tr><td><b>Total FAIL / WARN</b></td><td></td><td class="bad">1 FAIL · 5 WARN</td><td class="ok">0 FAIL · 3 WARN (HTTP sans TLS, Content-Type des 404, 500 NUL)</td></tr>
+</table>
+<p>Au moins <b>deux failles confirmées dynamiquement</b> avant correction (injection SQL V1 et divulgation d'erreur V5, plus les en-têtes manquants), qui <b>ne sont plus confirmées</b> après. Le même scan tourne dans le pipeline (job 8-9) : vert sur la version corrigée. <b>Limite :</b> ZAP ne détecte pas l'IDOR (V2), une faille de logique métier. Elle est prouvée par l'attaque scriptée (404 + <code>access_denied</code>) et par les tests unitaires.</p>
+<div class="two">
+<figure><img src="img/15-zap-avant-resume.png" style="width:100%"><figcaption>Figure 7 — ZAP avant : SQL Injection FAIL.</figcaption></figure>
+<figure><img src="img/16-zap-apres-resume.png" style="width:100%"><figcaption>Figure 8 — ZAP après : 0 FAIL, injection PASS.</figcaption></figure>
+</div>
+<div class="two">
+<figure><img src="img/10-attaques-avant.png" style="width:100%"><figcaption>Attaques scriptées sur l'état initial (hachages tronqués).</figcaption></figure>
+<figure><img src="img/11-attaques-apres.png" style="width:100%"><figcaption>Mêmes attaques après correction : <code>[]</code>, 404, rien de divulgué.</figcaption></figure>
+</div>
 
 <h2>10. Observabilité et réponse à incident</h2>
 <p>Le backend écrit sur stdout des <b>journaux JSON</b> (<code>ts</code>, <code>level</code>, <code>event</code>, <code>user</code>, <code>ip</code>, <code>path</code>), sans mot de passe, jeton, note ni message SQL. Événements : <code>login_success</code>, <code>login_failed</code>, <code>auth_required</code>, <code>access_denied</code>, <code>sqli_suspected</code>, <code>search_error</code>, <code>grade_created</code>. <code>sqli_suspected</code> est une <b>détection</b> par motifs (<code>security_utils.py</code>), pas une protection : la protection, c'est la requête paramétrée. Promtail collecte les journaux des pods, Loki les stocke, et Grafana affiche le tableau de bord « EduGrade — Sécurité applicative » (compteurs, tendance par type d'événement, top IP et utilisateurs, flux des événements).</p>
-<!--OBS_PROOF-->
+<figure><img src="img/18-journaux.png" style="width:100%"><figcaption>Figure 9 — Attaque fictive rejouée : événements <code>sqli_suspected</code> et <code>access_denied</code> dans les journaux du pod.</figcaption></figure>
+<figure><img src="img/20-grafana-dashboard.png" style="width:100%"><figcaption>Figure 10 — Tableau de bord Grafana « EduGrade — Sécurité applicative » (Loki).</figcaption></figure>
 <table>
 <tr><th>Phase</th><th>Actions sur l'attaque fictive (injection SQL par le compte alice)</th></tr>
 <tr><td><b>Détecter</b></td><td>Alerte si plus de 3 <code>sqli_suspected</code> en 5 min (requête LogQL du tableau de bord) ; identifier le compte, l'IP et la plage horaire dans Loki.</td></tr>

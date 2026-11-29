@@ -227,6 +227,11 @@ def search():
 
     q = request.args.get("q", "").strip()
 
+    # Validation d'entrée : longueur bornée, pas d'octet NUL (refusé par PostgreSQL -> erreur 500 vue par ZAP)
+    if len(q) > 100 or "\x00" in q:
+        audit("invalid_input", logging.WARNING, user=current_user()["username"], path=request.path)
+        return jsonify(error="requête invalide"), 400
+
     if looks_like_sqli(q):
         audit(
             "sqli_suspected",

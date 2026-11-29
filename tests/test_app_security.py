@@ -143,3 +143,11 @@ def test_teacher_can_list_all_grades(client, monkeypatch):
 
 def test_me_requires_login(client):
     assert client.get("/api/me").status_code == 401
+
+
+# ------------------------------------------------------------------ validation d'entrée (500 ZAP)
+def test_search_rejects_nul_byte_and_long_input(client, monkeypatch):
+    use_cursor(monkeypatch, FakeCursor(rows=[]))
+    login_as(client, ALICE)
+    assert client.get("/api/search", query_string={"q": "a\x00b"}).status_code == 400
+    assert client.get("/api/search", query_string={"q": "x" * 101}).status_code == 400

@@ -1,0 +1,13 @@
+[1] Connexion en tant qu'étudiant fictif alice
+{"message":"connect\u00e9","role":"student"}
+
+[2] V1 - Injection SQL via /api/search (UNION sur la table users)
+[]
+
+[3] V2 - IDOR : lecture de la note d'un autre étudiant (id 4)
+{"error":"introuvable"}
+
+[4] V5 - Erreur SQL divulguée
+[]
+
+Terminé. Vérifier l'événement : sqli_suspected dans les journaux (voir docs/INCIDENT_RESPONSE.md).

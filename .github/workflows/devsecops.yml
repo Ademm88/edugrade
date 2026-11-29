@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/edugrade-backend
+  IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
   tests:

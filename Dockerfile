@@ -11,6 +11,10 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 # Stage 2: Production runtime
 FROM python:3.11-slim AS runtime
 
+# Lien image ↔ dépôt (autorise la publication GHCR par le GITHUB_TOKEN du workflow)
+LABEL org.opencontainers.image.source="https://github.com/Ademm88/edugrade" \
+      org.opencontainers.image.description="EduGrade backend (projet DevSecOps)"
+
 # Correctifs de sécurité Debian de l'image de base (ex. libzstd1 CVE-2026-124851 signalée par Trivy)
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \

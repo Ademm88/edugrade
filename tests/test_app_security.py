@@ -117,3 +117,11 @@ def test_v5_search_error_is_generic(client, monkeypatch):
     body = resp.get_data(as_text=True)
     assert resp.status_code == 500
     assert "syntax" not in body and "grades" not in body and "SELECT" not in body
+
+
+# ------------------------------------------------------------------ en-têtes de sécurité (ZAP)
+def test_security_headers_present(client):
+    resp = client.get("/health")
+    assert resp.headers["X-Content-Type-Options"] == "nosniff"
+    assert resp.headers["X-Frame-Options"] == "DENY"
+    assert "frame-ancestors 'none'" in resp.headers["Content-Security-Policy"]

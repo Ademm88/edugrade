@@ -112,6 +112,21 @@ def require_login():
     return None
 
 
+@app.after_request
+def security_headers(resp):
+    """En-têtes de sécurité (alertes passives ZAP 10020, 10021, 10038 corrigées)."""
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+        "frame-ancestors 'none'; form-action 'self'; base-uri 'self'"
+    )
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers.pop("Server", None)
+    return resp
+
+
 # ---------------------------------------------------------------- routes
 @app.get("/")
 def index():

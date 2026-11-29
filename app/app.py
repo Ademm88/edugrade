@@ -171,23 +171,50 @@ def get_grade(grade_id):
 
 @app.get("/api/search")
 def search():
-    """Recherche des cours de l'étudiant connecté."""
+    """Recherche sécurisée des cours de l'étudiant connecté."""
     denied = require_login()
     if denied:
         return denied
-    q = request.args.get("q", "")
+
+    q = request.args.get("q", "").strip()
+
     if looks_like_sqli(q):
-        audit("sqli_suspected", logging.WARNING, user=current_user()["username"], path=request.path)
+        audit(
+            "sqli_suspected",
+            logging.WARNING,
+            user=current_user()["username"],
+            path=request.path,
+        )
+
     uid = current_user()["id"]
-    # V1 : le paramètre q est concaténé dans la requête SQL
-    sql = f"SELECT course, grade::text FROM grades WHERE student_id={uid} AND course LIKE '%{q}%'"
+
     try:
         with get_db() as conn, conn.cursor() as cur:
-            cur.execute(sql)
-            return jsonify([{"course": r[0], "grade": r[1]} for r in cur.fetchall()])
+            cur.execute(
+                """
+                SELECT course, grade
+                FROM grades
+                WHERE student_id = %s
+                  AND course LIKE %s
+                """,
+                (uid, f"%{q}%"),
+            )
+            return jsonify([
+                {"course": r[0], "grade": str(r[1])}
+                for r in cur.fetchall()
+            ])
+
     except Exception as exc:
-        # V5 : le message d'erreur et la requête sont renvoyés au client
-        return jsonify(error=str(exc), query=sql), 500
+        # V5 : ni message d'erreur ni requête SQL renvoyés au client ou journalisés
+        audit(
+            "search_error",
+            logging.ERROR,
+            user=current_user()["username"],
+            path=request.path,
+            error_type=type(exc).__name__,
+        )
+        return jsonify(error="Une erreur interne est survenue"), 500
+
 
 
 @app.post("/api/grades")

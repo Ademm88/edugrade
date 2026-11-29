@@ -1,16 +1,25 @@
-# Pipeline DevSecOps EduGrade — politique de blocage : voir policy/SECURITY_POLICY.md
-stages: [test, sast, secrets, deps, build, image-scan, push]
+# Pipeline DevSecOps EduGrade — politique de blocage : policy/SECURITY_POLICY.md
+# build → tests → SAST → secrets → dépendances → image → analyse d'image → publication → déploiement de test → DAST
+#
+# Variables CI/CD à définir (Settings > CI/CD > Variables, « Masked » + « Protected ») — valeurs FICTIVES :
+#   DB_PASSWORD, SECRET_KEY, SEED_PASSWORD
+stages: [test, sast, secrets, deps, build, image-scan, push, deploy, dast]
 
 variables:
   IMAGE: $CI_REGISTRY_IMAGE/backend
   TAG: $CI_COMMIT_SHORT_SHA
+  # Les services (app, base) d'un même job se voient entre eux
+  FF_NETWORK_PER_BUILD: "true"
 
 unit-tests:
   stage: test
   image: python:3.11-slim
   script:
     - pip install --no-cache-dir -r app/requirements-dev.txt
-    - pytest -q tests/
+    - pytest -q tests/ --junitxml=junit.xml
+  artifacts:
+    when: always
+    reports: { junit: junit.xml }
 
 semgrep-sast:
   stage: sast
@@ -27,8 +36,10 @@ gitleaks:
   image:
     name: zricethezav/gitleaks:latest
     entrypoint: [""]
+  variables:
+    GIT_DEPTH: 0   # tout l'historique : un secret supprimé dans un commit ultérieur reste détecté
   script:
-    # --redact : la valeur du secret n'est jamais affichée
+    # --redact : la valeur du secret n'est jamais affichée dans les journaux ni le rapport
     - gitleaks detect --source . --config .gitleaks.toml --redact --exit-code 1 --report-format json --report-path gitleaks.json
   artifacts:
     when: always
@@ -48,7 +59,10 @@ build-image:
   image: docker:27
   services: [docker:27-dind]
   script:
-    - docker build -t $IMAGE:$TAG .
+    - docker build --target runtime -t $IMAGE:$TAG .
+    # Contrôles 4.1 : utilisateur non root, ni .git ni .env dans l'image
+    - test "$(docker run --rm --entrypoint id $IMAGE:$TAG -u)" != "0"
+    - docker run --rm --entrypoint sh $IMAGE:$TAG -c 'test ! -e /app/.git && test ! -e /app/.env'
     - docker save $IMAGE:$TAG -o image.tar
   artifacts:
     paths: [image.tar]
@@ -61,6 +75,8 @@ trivy-image:
     entrypoint: [""]
   script:
     - trivy image --input image.tar --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
+    # Recherche de secrets embarqués dans les couches de l'image
+    - trivy image --input image.tar --scanners secret --exit-code 1
   needs: [build-image]
 
 push-image:
@@ -71,6 +87,49 @@ push-image:
     - docker load -i image.tar
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
     - docker push $IMAGE:$TAG
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        docker tag $IMAGE:$TAG $IMAGE:latest && docker push $IMAGE:latest
+      fi
   needs: [build-image, trivy-image]
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Instance de test éphémère : l'image publiée + PostgreSQL, lancés comme services du job
+.test-instance:
+  variables:
+    POSTGRES_DB: edugrade
+    POSTGRES_USER: edugrade
+    POSTGRES_PASSWORD: $DB_PASSWORD
+    DB_HOST: db
+    DB_NAME: edugrade
+    DB_USER: edugrade
+  services:
+    - name: postgres:16-alpine
+      alias: db
+    - name: $IMAGE:$TAG
+      alias: app
+  needs: [push-image]
+
+deploy-test:
+  stage: deploy
+  extends: .test-instance
+  image: curlimages/curl:latest
+  script:
+    - for i in $(seq 1 30); do curl -sf http://app:8000/health && break; sleep 2; done
+    - curl -sf http://app:8000/health
+    # Test de fumée : connexion d'un compte fictif
+    - 'curl -sf -H "Content-Type: application/json" -d "{\"username\":\"alice\",\"password\":\"$SEED_PASSWORD\"}" http://app:8000/login > /dev/null'
+
+dast-zap:
+  stage: dast
+  extends: .test-instance
+  image: ghcr.io/zaproxy/zaproxy:stable
+  script:
+    - for i in $(seq 1 30); do curl -sf http://app:8000/health && break; sleep 2; done
+    # Scan authentifié (session alice) ; échoue si une règle FAIL de dast/rules.tsv est déclenchée
+    - bash dast/zap_scan.sh http://app:8000 ci || RC=$?
+    - cp /zap/wrk/zap-ci.* . || true
+    - exit ${RC:-0}
+  artifacts:
+    when: always
+    paths: [zap-ci.html, zap-ci.json]
+  needs: [push-image, deploy-test]

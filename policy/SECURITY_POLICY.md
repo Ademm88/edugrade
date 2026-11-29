@@ -6,7 +6,10 @@
 | SAST | Semgrep (p/python, p/flask, p/owasp-top-ten) | au moins une découverte de sévérité **ERROR** | Les ERROR correspondent aux failles exploitables (injection, etc.). Les WARNING sont suivies sans bloquer, pour limiter les faux positifs. |
 | Dépendances | Trivy `fs` | vulnérabilité **CRITICAL**, ou **HIGH** avec correctif disponible | Une dépendance corrigeable doit être mise à jour. `--ignore-unfixed` évite de bloquer sur ce qu'on ne peut pas corriger. |
 | Image | Trivy `image` | **CRITICAL** ou **HIGH** corrigeable dans l'image finale | L'image embarque l'OS de base et les paquets : mêmes critères. |
-| Publication | GitLab CI `rules` | tout job précédent en échec | Aucune image non contrôlée n'atteint le registre. |
+| Image (secrets, root) | Trivy `--scanners secret` + contrôles `build-image` | secret embarqué dans une couche, utilisateur uid 0, présence de `.git`/`.env` | Exigence 4.1 : l'image est distribuée, tout ce qu'elle contient est public. |
+| Publication | GitLab CI `needs` | tout job précédent en échec | Aucune image non contrôlée n'atteint le registre. |
+| Déploiement de test | `deploy-test` | l'instance ne répond pas sur `/health` ou la connexion fictive échoue | On ne lance pas de DAST sur une application cassée. |
+| DAST | OWASP ZAP (`dast/rules.tsv`) | alerte **FAIL** : injection SQL (40018/40019/40022), divulgation d'erreur (90022) | Failles confirmées dynamiquement = exploitables. Les en-têtes manquants sont **WARN** (durcissement, pas exploitation directe). |
 
 ## Limites assumées
 - Un pipeline vert ne garantit pas l'absence de failles (logique métier, IDOR, configuration d'exécution non vus par le SAST).

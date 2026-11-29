@@ -1,0 +1,22 @@
+# Observabilité EduGrade : Promtail (collecte des journaux des pods) → Loki → Grafana.
+# helm repo add grafana https://grafana.github.io/helm-charts
+# helm install loki grafana/loki-stack -n monitoring --create-namespace -f observability/loki-stack-values.yaml
+# Le mot de passe admin Grafana est généré par le chart (secret loki-grafana), jamais versionné :
+#   kubectl -n monitoring get secret loki-grafana -o jsonpath='{.data.admin-password}' | base64 -d
+loki:
+  enabled: true
+  isDefault: true
+promtail:
+  enabled: true
+grafana:
+  enabled: true
+  service:
+    type: NodePort
+    nodePort: 30300          # http://localhost:3000 (kind extraPortMappings)
+  sidecar:
+    datasources:
+      enabled: true
+    dashboards:
+      enabled: true
+      label: grafana_dashboard   # ConfigMap observability/dashboard-configmap.yaml
+      searchNamespace: monitoring

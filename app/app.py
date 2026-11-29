@@ -1,12 +1,12 @@
 """EduGrade - portail de notes (projet pédagogique DevSecOps).
 
-VERSION INITIALE VOLONTAIREMENT VULNÉRABLE (tag v0-vulnerable) :
-  V1  A03 Injection SQL             -> /api/search
-  V2  A01 IDOR / contrôle d'accès   -> /api/grades/<id>
-  V3  A02/A05 secret codé en dur    -> SECRET_KEY de repli
-  V4  A06 dépendances vulnérables   -> requirements.txt
-  V5  A05 divulgation d'erreurs SQL -> /api/search
-Tous les secrets et données sont FICTIFS. Ne jamais exposer cette version.
+Failles initiales et état actuel (détails : docs/VULN_REGISTER.md) :
+  V1  A03 Injection SQL             -> /api/search        CORRIGÉ (requête paramétrée)
+  V2  A01 IDOR / contrôle d'accès   -> /api/grades/<id>   CORRIGÉ (contrôle de propriété)
+  V3  A02/A05 secret codé en dur    -> SECRET_KEY         CORRIGÉ (variable d'environnement obligatoire)
+  V4  A06 dépendances vulnérables   -> requirements.txt   CORRIGÉ (versions à jour)
+  V5  A05 divulgation d'erreurs SQL -> /api/search        CORRIGÉ (erreur générique + journal JSON)
+Tous les secrets et données sont FICTIFS.
 """
 import os
 import json

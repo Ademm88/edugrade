@@ -1,5 +1,7 @@
 # Politique de blocage du pipeline
 
+Appliquée à l'identique par `.github/workflows/devsecops.yml` (GitHub Actions, pipeline utilisé) et `.gitlab-ci.yml` (variante GitLab CI). Chaque job dépend du précédent : un contrôle en échec arrête la chaîne.
+
 | Contrôle | Outil | Le pipeline échoue si… | Justification |
 |---|---|---|---|
 | Secrets | Gitleaks (`--redact`) | au moins un secret détecté (règles par défaut + `eg_live_…`) | Un secret commité est compromis dès le push : tolérance zéro. |

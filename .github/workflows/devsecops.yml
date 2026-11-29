@@ -1,0 +1,162 @@
+# Pipeline DevSecOps EduGrade (GitHub Actions) — politique de blocage : policy/SECURITY_POLICY.md
+# tests → SAST → secrets → dépendances → build → analyse d'image → publication → déploiement de test → DAST
+# Chaque job dépend du précédent : un contrôle en échec arrête la chaîne (rien n'est construit ni publié).
+name: devsecops
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/edugrade-backend
+
+jobs:
+  tests:
+    name: 1 · tests unitaires
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install --no-cache-dir -r app/requirements-dev.txt
+      - run: pytest -q tests/
+
+  sast:
+    name: 2 · SAST Semgrep
+    needs: tests
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep:latest
+    steps:
+      - uses: actions/checkout@v4
+      # Bloque sur toute découverte de sévérité ERROR
+      - run: semgrep scan --config p/python --config p/flask --config p/owasp-top-ten --severity ERROR --error --json-output=semgrep.json app/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: semgrep, path: semgrep.json }
+
+  secrets:
+    name: 3 · secrets Gitleaks
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # tout l'historique : un secret supprimé plus tard reste détecté
+      # --redact : la valeur du secret n'est jamais affichée
+      - run: >
+          docker run --rm -v "$PWD:/src" -w /src zricethezav/gitleaks:latest
+          detect --source . --config .gitleaks.toml --redact --exit-code 1
+          --report-format json --report-path gitleaks.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: gitleaks, path: gitleaks.json }
+
+  deps:
+    name: 4 · dépendances Trivy
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Bloque sur CRITICAL, et sur HIGH ayant un correctif disponible
+      - run: >
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:latest
+          fs --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 app/requirements.txt
+
+  build:
+    name: 5 · build de l'image
+    needs: [sast, secrets, deps]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target runtime -t edugrade-backend:${{ github.sha }} .
+      # Contrôles 4.1 : utilisateur non root, ni .git ni .env dans l'image
+      - run: test "$(docker run --rm --entrypoint id edugrade-backend:${{ github.sha }} -u)" != "0"
+      - run: docker run --rm --entrypoint sh edugrade-backend:${{ github.sha }} -c 'test ! -e /app/.git && test ! -e /app/.env'
+      - run: docker save edugrade-backend:${{ github.sha }} -o image.tar
+      - uses: actions/upload-artifact@v4
+        with: { name: image, path: image.tar, retention-days: 1 }
+
+  image-scan:
+    name: 6 · analyse d'image Trivy
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: image }
+      - run: docker load -i image.tar
+      - name: Vulnérabilités CRITICAL / HIGH corrigeables
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest
+          image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 edugrade-backend:${{ github.sha }}
+      - name: Secrets embarqués dans les couches
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest
+          image --scanners secret --exit-code 1 edugrade-backend:${{ github.sha }}
+
+  push:
+    name: 7 · publication au registre (GHCR)
+    needs: image-scan
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: image }
+      - run: docker load -i image.tar
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: |
+          IMG="$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')"
+          docker tag edugrade-backend:${{ github.sha }} "$IMG:${{ github.sha }}"
+          docker tag edugrade-backend:${{ github.sha }} "$IMG:latest"
+          docker push "$IMG:${{ github.sha }}"
+          docker push "$IMG:latest"
+
+  dast:
+    name: 8-9 · déploiement de test + DAST ZAP
+    needs: image-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: image }
+      - name: Secrets de l'instance de test (secrets du dépôt, sinon aléatoires et masqués)
+        run: |
+          gen() { openssl rand -hex 16; }
+          DB_PASSWORD="${{ secrets.DB_PASSWORD }}";     DB_PASSWORD="${DB_PASSWORD:-$(gen)}"
+          SECRET_KEY="${{ secrets.SECRET_KEY }}";       SECRET_KEY="${SECRET_KEY:-$(gen)}"
+          SEED_PASSWORD="${{ secrets.SEED_PASSWORD }}"; SEED_PASSWORD="${SEED_PASSWORD:-$(gen)}"
+          for v in "$DB_PASSWORD" "$SECRET_KEY" "$SEED_PASSWORD"; do echo "::add-mask::$v"; done
+          { echo "DB_PASSWORD=$DB_PASSWORD"; echo "SECRET_KEY=$SECRET_KEY"; echo "SEED_PASSWORD=$SEED_PASSWORD"; } >> "$GITHUB_ENV"
+      - name: Déployer l'instance de test (image analysée + PostgreSQL)
+        run: |
+          docker load -i image.tar
+          docker network create dast
+          docker run -d --name db --network dast -e POSTGRES_DB=edugrade -e POSTGRES_USER=edugrade \
+            -e POSTGRES_PASSWORD="$DB_PASSWORD" postgres:16-alpine
+          for i in $(seq 1 30); do docker exec db pg_isready -U edugrade -d edugrade && break; sleep 2; done
+          docker run -d --name app --network dast --read-only --tmpfs /tmp --tmpfs /dev/shm --cap-drop ALL \
+            -e DB_HOST=db -e DB_PASSWORD="$DB_PASSWORD" -e SECRET_KEY="$SECRET_KEY" -e SEED_PASSWORD="$SEED_PASSWORD" \
+            -p 8000:8000 edugrade-backend:${{ github.sha }}
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 2; done
+          curl -sf localhost:8000/health
+      - name: Test de fumée (connexion d'un compte fictif)
+        run: |
+          curl -sf -H "Content-Type: application/json" \
+            -d "{\"username\":\"alice\",\"password\":\"$SEED_PASSWORD\"}" localhost:8000/login > /dev/null
+      - name: Scan ZAP authentifié (échoue sur une règle FAIL de dast/rules.tsv)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network dast -e SEED_PASSWORD="$SEED_PASSWORD" \
+            -v "$PWD/dast:/dast:ro" -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable bash /dast/zap_scan.sh http://app:8000 ci
+      - name: Journaux de l'application (événements de sécurité)
+        if: always()
+        run: docker logs app 2>&1 | tail -50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: zap-report, path: zap/ }

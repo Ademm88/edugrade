@@ -5,12 +5,12 @@ Portail de notes **volontairement vulnérable au départ** (tag `v0-vulnerable`)
 ## Architecture
 
 ```
-Développeur ──push──> GitLab ──> Pipeline CI bloquant
+Développeur ──push──> GitHub ──> GitHub Actions (pipeline bloquant ; variante GitLab CI fournie)
    tests → Semgrep → Gitleaks → Trivy deps → build (non-root, sans .git) → Trivy image (vulns + secrets)
    → push registre → déploiement de test (services) → DAST OWASP ZAP authentifié
                                         │ (seulement si tout est vert)
                                         ▼
-                              Registre d'images GitLab
+                              Registre d'images GHCR
                                         ▼
         Kubernetes kind + Calico — namespace edugrade (Pod Security baseline, Kyverno)
         Utilisateur ─:8080─► backend + UI Flask (uid 10001, rootfs RO) ──5432──► PostgreSQL (uid 70)
@@ -52,9 +52,11 @@ docker compose --profile test run --rm tests     # tests dans l'étape « test �
 ```
 Comptes fictifs : `prof.martin` (enseignant), `alice`, `bob`, `chloe` (étudiants). Mot de passe : `SEED_PASSWORD`.
 
-## 2. Pipeline GitLab (jalons 4-5)
+## 2. Pipeline CI/CD (jalons 4-5)
 
-Variables CI/CD à créer (Settings > CI/CD > Variables, **Masked + Protected**, valeurs fictives) : `DB_PASSWORD`, `SECRET_KEY`, `SEED_PASSWORD`. Le registre GitLab et les runners partagés (docker-in-docker) suffisent.
+**GitHub Actions** : `.github/workflows/devsecops.yml` (onglet *Actions* du dépôt). Secrets optionnels (Settings > Secrets and variables > Actions) : `DB_PASSWORD`, `SECRET_KEY`, `SEED_PASSWORD` ; à défaut, l'instance de test reçoit des valeurs aléatoires masquées (`::add-mask::`). L'image n'est publiée sur GHCR que depuis `main`, après tous les contrôles.
+
+**Variante GitLab CI** : `.gitlab-ci.yml` (variables CI/CD *Masked + Protected*, mêmes noms).
 
 Échec démontrable : un secret fictif `eg_live_…` poussé fait échouer `gitleaks` (voir `docs/DEMO.md`).
 

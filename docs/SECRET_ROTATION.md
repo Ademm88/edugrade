@@ -20,3 +20,17 @@ Principe : **révoquer ou remplacer d'abord, nettoyer ensuite.** Un secret commi
 6. **Documenter** — date, secret concerné (nom, pas la valeur), cause, délai de rotation, enseignements.
 
 Preuves à joindre au rapport : échec du pipeline, pipeline vert après correction, scan Gitleaks propre.
+
+---
+
+## Exercice réalisé sur V3 (journal)
+
+| Étape | Action effectuée | Preuve |
+|---|---|---|
+| 1. Détection | Gitleaks sur l'état initial (`v0-vulnerable`) : règle `edugrade-api-key`, `app/app.py`, valeur `REDACTED` | `docs/evidence/avant/gitleaks.json` |
+| 2. Remplacement **d'abord** | Nouvelle `SECRET_KEY` aléatoire déployée : `./scripts/create-secrets.sh --rotate` (Secret K8s + redémarrage), `.env` local régénéré. L'ancienne clé ne signe plus aucune session valide. | sortie du script (valeurs jamais affichées) |
+| 3. Correction du code | Commit « Correction V3 » : `app.secret_key = os.environ["SECRET_KEY"]`, plus de valeur de repli | `git log` |
+| 4. Nettoyage **ensuite** | `git filter-repo --replace-text` : la valeur est remplacée par `REDACTED` dans **tout** l'historique, avant le premier push vers GitLab | `git log -p v0-vulnerable -- app/app.py` |
+| 5. Vérification | `gitleaks detect` (tout l'historique, `--redact`) : `no leaks found` | `docs/evidence/apres/gitleaks.txt` |
+
+Remarque : le tag `v0-vulnerable` conserve une valeur de repli codée en dur (la faille V3 reste visible), mais cette valeur vaut désormais `REDACTED` et n'a jamais été une vraie clé.

@@ -1,0 +1,15 @@
+### Avant NetworkPolicy
+$ kubectl get nodes
+NAME                     STATUS   ROLES           AGE   VERSION
+edugrade-control-plane   Ready    control-plane   20m   v1.37.0
+$ kubectl -n edugrade get pods -o wide
+NAME                      READY   STATUS    RESTARTS   AGE     IP                NODE                     NOMINATED NODE   READINESS GATES
+backend-98d94489d-g4m9z   1/1     Running   0          2m2s    192.168.124.204   edugrade-control-plane   <none>           <none>
+db-0                      1/1     Running   0          7m36s   192.168.124.200   edugrade-control-plane   <none>           <none>
+$ curl localhost:8080/health
+
+$ kubectl -n edugrade exec deploy/backend -- id
+Unable to connect to the server: net/http: TLS handshake timeout
+$ connexion alice (compte fictif)
+
+

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport de sécurité — EduGrade (DevSecOps ING-5-SSIR)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#d9dee5; --accent:#1f4e8c; --bad:#a3272b; --ok:#1d6b3a; --bg:#f4f6f9; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.42; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 4px; color: var(--accent); }
+  h2 { font-size: 13.5pt; color: var(--accent); border-bottom: 1.5px solid var(--accent); padding-bottom: 2px; margin: 16px 0 7px; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10px 0 4px; break-after: avoid; }
+  p { margin: 4px 0 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 8.8pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 3px 5px; vertical-align: top; text-align: left; }
+  th { background: var(--bg); }
+  tr { break-inside: avoid; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 8.4pt; }
+  code { background: var(--bg); padding: 0 3px; border-radius: 2px; }
+  pre { background: var(--bg); border: 1px solid var(--line); padding: 6px 8px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; }
+  .cover { border-bottom: 3px solid var(--accent); padding-bottom: 8px; margin-bottom: 8px; }
+  .meta { color: var(--muted); font-size: 9.5pt; }
+  .note { background: #fff8e6; border-left: 3px solid #d29a00; padding: 5px 8px; margin: 6px 0; font-size: 9pt; }
+  .bad { color: var(--bad); font-weight: 600; } .ok { color: var(--ok); font-weight: 600; }
+  .pb { break-before: page; }
+  figure { margin: 6px 0 8px; break-inside: avoid; }
+  figcaption { font-size: 8.5pt; color: var(--muted); text-align: center; margin-top: 3px; }
+  ul, ol { margin: 3px 0 6px 18px; padding: 0; } li { margin: 1px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="meta">DevSecOps / ING-5-SSIR · TEK-UP University · Rapport de sécurité</div>
+  <h1>EduGrade — portail de notes sécurisé de bout en bout</h1>
+  <div class="meta">Auteur : … · Projet individuel · Thème EduGrade (notes d'autrui, rôles, injection) · Date : 30 novembre 2026</div>
+</div>
+
+<div class="note"><b>Déclaration d'usage de l'IA.</b> Un assistant IA (Claude, Anthropic) a aidé à rédiger des scripts, des manifestes et ce rapport. Tout a été relu, exécuté et vérifié sur l'environnement local du projet. Les sorties citées proviennent d'exécutions réelles, conservées dans <code>docs/evidence/</code>. Toutes les données, tous les comptes et tous les secrets sont <b>fictifs</b>. Les tests offensifs ont visé uniquement l'instance locale du projet.</div>
+
+<h2>1. Présentation</h2>
+<p><b>EduGrade</b> est un portail de notes : un backend Flask (API JSON et interface web statique), une base PostgreSQL, et une authentification par session avec deux rôles, <b>enseignant</b> (lit toutes les notes, en ajoute) et <b>étudiant</b> (ne lit que ses propres notes). Les données sensibles fictives sont les notes, les commentaires, les noms et les hachages de mots de passe. L'application a d'abord été écrite <b>volontairement vulnérable</b> (tag Git <code>v0-vulnerable</code>), puis corrigée faille par faille, avec un commit par correction. Le projet couvre le cycle écrire → construire → tester → livrer → déployer → observer, avec une preuve vérifiable à chaque étape.</p>
+
+<h2>2. Architecture de référence</h2>
+<figure>
+<svg viewBox="0 0 760 300" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f4e8c"/></marker></defs>
+  <g stroke="#1f4e8c" stroke-width="1.3" fill="#eef3fa">
+    <rect x="10" y="20" width="100" height="46" rx="5"/>
+    <rect x="140" y="20" width="110" height="46" rx="5"/>
+    <rect x="280" y="10" width="300" height="66" rx="5" fill="#fff"/>
+    <rect x="610" y="20" width="140" height="46" rx="5"/>
+    <rect x="200" y="120" width="420" height="120" rx="6" fill="#fff" stroke-dasharray="5 3"/>
+    <rect x="220" y="150" width="150" height="60" rx="5"/>
+    <rect x="450" y="150" width="150" height="60" rx="5"/>
+    <rect x="10" y="150" width="130" height="60" rx="5"/>
+    <rect x="640" y="140" width="110" height="80" rx="5"/>
+  </g>
+  <g fill="#1b2430" text-anchor="middle">
+    <text x="60" y="40" font-weight="600">Développeur</text><text x="60" y="56">git push</text>
+    <text x="195" y="40" font-weight="600">Dépôt GitLab</text><text x="195" y="56">code, manifestes</text>
+    <text x="430" y="28" font-weight="600">Pipeline GitLab CI (bloquant)</text>
+    <text x="430" y="46">tests → Semgrep → Gitleaks → Trivy deps</text>
+    <text x="430" y="62">→ build → Trivy image → push → déploiement test → ZAP</text>
+    <text x="680" y="40" font-weight="600">Registre GitLab</text><text x="680" y="56">image :sha analysée</text>
+    <text x="410" y="138" font-weight="600">Kubernetes kind + Calico — namespace edugrade (Kyverno, NetworkPolicy deny-all)</text>
+    <text x="295" y="172" font-weight="600">backend + UI</text><text x="295" y="188">Flask/gunicorn :8000</text><text x="295" y="203">uid 10001, rootfs RO</text>
+    <text x="525" y="172" font-weight="600">PostgreSQL</text><text x="525" y="188">StatefulSet :5432</text><text x="525" y="203">uid 70, PVC</text>
+    <text x="75" y="175" font-weight="600">Utilisateur</text><text x="75" y="191">NodePort :8080</text>
+    <text x="695" y="162" font-weight="600">Observabilité</text><text x="695" y="178">Promtail → Loki</text><text x="695" y="194">→ Grafana :3000</text><text x="695" y="210">alertes sécurité</text>
+    <text x="410" y="262" fill="#5b6675">Secret K8s edugrade-secrets (créé hors dépôt) → DB_PASSWORD, SECRET_KEY, SEED_PASSWORD</text>
+  </g>
+  <g stroke="#1f4e8c" stroke-width="1.4" fill="none" marker-end="url(#a)">
+    <path d="M110,43 H138"/><path d="M250,43 H278"/><path d="M580,43 H608"/>
+    <path d="M680,66 V100 H410 V118"/>
+    <path d="M140,180 H218"/><path d="M370,180 H448"/>
+    <path d="M370,200 C470,240 600,240 640,200"/>
+  </g>
+  <text x="408" y="173" font-size="9.5" fill="#5b6675" text-anchor="middle">seul flux autorisé</text>
+  <text x="560" y="250" font-size="9.5" fill="#5b6675">journaux JSON (stdout)</text>
+</svg>
+<figcaption>Figure 1 — Le développeur pousse ; le pipeline contrôle, construit et publie une image analysée ; Kubernetes la déploie ; les journaux JSON alimentent Loki et Grafana.</figcaption>
+</figure>
+<p>L'interface web est servie par le même conteneur que l'API. Le « frontend » de l'architecture de référence est donc la page statique du backend. Une seule image réduit la surface, au prix d'un découplage moindre.</p>
+
+<h2>3. Modèle de menace (STRIDE ↔ OWASP Top 10 2021)</h2>
+<p><b>Actifs :</b> notes (confidentialité et intégrité), comptes et hachages, clé de session, accès à la base, chaîne de livraison. <b>Frontières de confiance :</b> utilisateur → backend ; backend → base ; pipeline → registre → cluster ; cluster → collecte des journaux.</p>
+<table>
+<tr><th>STRIDE</th><th>Menace</th><th>Composant</th><th>Faille</th><th>OWASP</th><th>Mesure</th></tr>
+<tr><td>Spoofing</td><td>Forger un cookie de session avec une clé connue</td><td>Flask</td><td>V3</td><td>A02, A05</td><td>Clé injectée par Secret K8s, rotation</td></tr>
+<tr><td>Tampering</td><td>Lire ou modifier la base par injection SQL</td><td><code>/api/search</code></td><td>V1</td><td>A03</td><td>Requêtes paramétrées, SAST</td></tr>
+<tr><td>Repudiation</td><td>Attaque sans trace</td><td>Backend</td><td>—</td><td>A09</td><td>Journaux JSON, événements de sécurité, Loki</td></tr>
+<tr><td>Information disclosure</td><td>Notes d'autrui (IDOR) ; erreurs SQL affichées</td><td><code>/api/grades</code>, <code>/api/search</code></td><td>V2, V5</td><td>A01, A05</td><td>Contrôle de propriété, erreurs génériques</td></tr>
+<tr><td>Denial of service</td><td>Requêtes coûteuses, force brute</td><td><code>/login</code>, pods</td><td>résiduel</td><td>A04, A07</td><td>Limites K8s (imposées par Kyverno), à compléter par du rate limiting</td></tr>
+<tr><td>Elevation of privilege</td><td>Étudiant → données enseignant ; évasion de conteneur root</td><td>API, pod</td><td>V1, V2</td><td>A01</td><td>Rôles, securityContext, drop ALL, Kyverno</td></tr>
+<tr><td>Chaîne de livraison</td><td>Dépendance vulnérable ; secret dans l'image</td><td>Image</td><td>V4</td><td>A06, A08</td><td>Trivy deps, image et secrets ; image minimale non root</td></tr>
+</table>
+
+<h2>4. Failles initiales, preuves et corrections</h2>
+<p>Cinq failles, réparties sur quatre catégories OWASP (A01, A02/A05, A03, A06). Chacune a été démontrée uniquement sur l'instance locale (<code>scripts/attack_demo.sh</code>, qui refuse toute cible autre que localhost), corrigée, puis testée à nouveau.</p>
+<table>
+<tr><th>ID</th><th>Emplacement / cause</th><th>Impact</th><th>Preuve avant (réelle)</th><th>Correction</th><th>Preuve après</th></tr>
+<tr><td><b>V1</b><br>A03</td><td><code>app.py</code> <code>search()</code> : <code>q</code> concaténé dans le SQL (f-string)</td><td>Lecture de la table <code>users</code></td><td><code>q=zzz' UNION SELECT username, password_hash FROM users --</code> renvoie les 4 comptes et leurs hachages (tronqués dans la preuve). Semgrep : <code>tainted-sql-string</code> (ERROR). ZAP : alerte 40018.</td><td>Requête paramétrée <code>%s</code></td><td>Le même appel renvoie <code>[]</code> ; Semgrep 0 ERROR ; test <code>test_v1_search_payload_is_bound_parameter</code> ; ZAP sans 40018</td></tr>
+<tr><td><b>V2</b><br>A01</td><td><code>get_grade()</code> : pas de vérification de propriétaire</td><td>Lecture des notes de tout étudiant</td><td>alice lit <code>/api/grades/4</code>, la note de bob : HTTP 200 avec le détail</td><td>Contrôle rôle/propriétaire, 404 et événement <code>access_denied</code></td><td>404 ; 3 tests (refus, accès à ses propres notes, enseignant)</td></tr>
+<tr><td><b>V3</b><br>A02/A05</td><td><code>SECRET_KEY</code> de repli codée en dur (<code>eg_live_…</code>)</td><td>Forge de session</td><td>Gitleaks, règle <code>edugrade-api-key</code>, valeur masquée (REDACTED)</td><td>Variable obligatoire ; rotation puis nettoyage de l'historique (§6)</td><td>Gitleaks sur tout l'historique : 0 fuite</td></tr>
+<tr><td><b>V4</b><br>A06</td><td><code>requirements.txt</code> : Flask/Werkzeug 2.2.2, gunicorn 21.2.0, requests 2.25.1, urllib3 1.26.4</td><td>CVE connues (DoS, contrebande de requêtes, fuite d'en-têtes…)</td><td>Trivy fs : nombreuses HIGH/CRITICAL corrigeables (<code>trivy-deps.txt</code>)</td><td>Versions à jour, retrait des paquets inutilisés</td><td>Trivy fs : 0 HIGH/CRITICAL corrigeable</td></tr>
+<tr><td><b>V5</b><br>A05</td><td><code>search()</code> renvoie <code>str(exc)</code> et la requête SQL</td><td>Aide à l'injection, fuite du schéma</td><td><code>q='</code> renvoie « unterminated quoted string… » et la requête complète. ZAP : alerte 90022.</td><td>Message générique, événement <code>search_error</code> (type seulement)</td><td>Message générique ; test <code>test_v5_…</code> ; ZAP sans 90022</td></tr>
+</table>
+<pre># V1 avant : sql = f"SELECT course, grade::text FROM grades WHERE student_id={uid} AND course LIKE '%{q}%'"
+# V1 après :
+cur.execute("SELECT course, grade FROM grades WHERE student_id = %s AND course LIKE %s", (uid, f"%{q}%"))
+# V2 après :
+if row and user["role"] != "teacher" and row["student_id"] != user["id"]:
+    audit("access_denied", logging.WARNING, user=user["username"], path=request.path, grade_id=grade_id)
+    row = None   # 404 plutôt que 403 : on ne révèle pas l'existence de la note</pre>
+
+<h2>5. Conteneur durci</h2>
+<ul>
+<li><b>Image en 3 étapes</b> (<code>builder</code> → <code>runtime</code> → <code>test</code>) sur <code>python:3.11-slim</code>. Seule l'étape <code>runtime</code> est publiée. pip, setuptools et wheel en sont retirés.</li>
+<li><b>Utilisateur non privilégié</b> uid/gid 10001 (<code>USER 10001:10001</code>). Le code appartient à root et l'application ne peut que le lire.</li>
+<li><b>Aucun secret ni <code>.git</code></b> : <code>.dockerignore</code> exclut <code>.git</code>, <code>.env</code>, clés et documentation. Le pipeline le vérifie (<code>id -u ≠ 0</code>, absence de <code>/app/.git</code> et <code>/app/.env</code>) et ajoute <code>trivy image --scanners secret</code>.</li>
+<li><b>Exécution</b> : Compose et Kubernetes en <code>read_only</code>, <code>cap_drop: ALL</code>, <code>no-new-privileges</code>, tmpfs pour <code>/tmp</code>, healthcheck.</li>
+</ul>
+<!--CONTAINER_PROOF-->
+
+<h2 class="pb">6. Pipeline CI/CD et politique de blocage</h2>
+<p><code>.gitlab-ci.yml</code> enchaîne : <b>tests</b> (pytest, 11 tests) → <b>SAST</b> Semgrep → <b>secrets</b> Gitleaks sur tout l'historique (<code>GIT_DEPTH: 0</code>, <code>--redact</code>) → <b>dépendances</b> Trivy fs → <b>build</b> (avec contrôles non-root et .git) → <b>analyse d'image</b> Trivy (vulnérabilités et secrets) → <b>publication</b> au registre GitLab (uniquement si tout est vert) → <b>déploiement de test</b> (image publiée et PostgreSQL lancés comme services, test de fumée) → <b>DAST</b> ZAP authentifié. Les secrets d'exécution sont des <b>variables CI masquées et protégées</b>.</p>
+<table>
+<tr><th>Contrôle</th><th>Le pipeline échoue si…</th><th>Justification</th></tr>
+<tr><td>Gitleaks</td><td>≥ 1 secret (règles par défaut + règle maison <code>eg_live_…</code>)</td><td>Un secret poussé est compromis : tolérance zéro</td></tr>
+<tr><td>Semgrep</td><td>≥ 1 résultat de sévérité ERROR</td><td>Failles exploitables ; les WARNING sont suivies sans bloquer (faux positifs)</td></tr>
+<tr><td>Trivy deps/image</td><td>CRITICAL, ou HIGH avec correctif disponible</td><td><code>--ignore-unfixed</code> : on ne bloque pas sur ce qu'on ne peut pas corriger</td></tr>
+<tr><td>ZAP</td><td>Alerte FAIL : SQLi (40018/19/22), divulgation d'erreur (90022)</td><td>Faille confirmée dynamiquement ; les en-têtes manquants sont en WARN</td></tr>
+</table>
+<p>Exceptions : uniquement via <code>.trivyignore</code>, avec la CVE, la justification et une date de réexamen. La politique complète est dans <code>policy/SECURITY_POLICY.md</code>.</p>
+<h3>Preuve du blocage</h3>
+<table>
+<tr><th>Scan</th><th>État initial (<code>v0-vulnerable</code>)</th><th>Après corrections (HEAD)</th></tr>
+<!--SCAN_TABLE-->
+</table>
+<!--PIPELINE_PROOF-->
+
+<h2>7. Gestion des secrets</h2>
+<ul>
+<li>Le dépôt ne contient aucun secret réel. <code>.env</code> n'est pas versionné ; <code>.env.example</code> ne contient que des valeurs fictives (<code>change-me…</code>).</li>
+<li>À l'exécution : variables CI masquées et protégées en CI ; <b>Secret Kubernetes</b> <code>edugrade-secrets</code> créé par <code>scripts/create-secrets.sh</code> avec des valeurs aléatoires (<code>openssl rand</code>), jamais affichées ni écrites dans un manifeste. Les manifestes n'y font référence que par <code>secretKeyRef</code>.</li>
+<li><b>Exercice sur le secret exposé (V3), dans l'ordre imposé :</b>
+<ol><li><b>Détecter</b> : Gitleaks échoue, valeur masquée.</li>
+<li><b>Remplacer d'abord</b> : nouvelle <code>SECRET_KEY</code> aléatoire déployée (<code>create-secrets.sh --rotate</code>, redémarrage du backend). Les sessions signées avec l'ancienne clé deviennent invalides.</li>
+<li><b>Corriger le code</b> : plus aucune valeur de repli, le démarrage échoue si la clé manque.</li>
+<li><b>Nettoyer ensuite</b> : <code>git filter-repo --replace-text</code> remplace la valeur par <code>REDACTED</code> dans tout l'historique, avant le premier push.</li>
+<li><b>Vérifier</b> : Gitleaks sur tout l'historique ne trouve plus rien.</li></ol></li>
+</ul>
+<p>Pourquoi cet ordre : supprimer le commit ne révoque rien. Une valeur poussée a pu être clonée ou mise en cache, donc seule la rotation neutralise le risque. Le nettoyage évite ensuite que le scanner et les futurs lecteurs retombent dessus.</p>
+
+<h2>8. Déploiement Kubernetes et durcissement</h2>
+<ul>
+<li><b>Cluster local kind</b> créé sans CNI par défaut (kindnet n'applique pas les NetworkPolicy), puis <b>Calico</b> installé.</li>
+<li><b>securityContext</b> du backend : <code>runAsNonRoot</code>, uid/gid 10001, <code>seccompProfile: RuntimeDefault</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem: true</code>, <code>capabilities.drop: [ALL]</code>, <code>automountServiceAccountToken: false</code>, limites CPU et mémoire, sondes. Postgres : uid 70, drop ALL, limites. Namespace avec Pod Security <code>baseline</code> (enforce) et <code>restricted</code> (warn).</li>
+<li><b>NetworkPolicy</b> : <code>default-deny-all</code> (Ingress et Egress), puis seulement : entrée sur le backend :8000 ; sortie du backend vers <code>db:5432</code> et le DNS ; entrée sur la base depuis le backend uniquement.</li>
+<li><b>Bonus Kyverno</b> (Enforce) : non-root obligatoire, pas de conteneur privilégié ni d'escalade de privilèges, limites obligatoires, tag <code>:latest</code> interdit.</li>
+</ul>
+<!--K8S_PROOF-->
+
+<h2 class="pb">9. Tests de sécurité dynamiques (DAST)</h2>
+<p><b>Outil :</b> OWASP ZAP (<code>zap-api-scan.py</code>), à partir d'une description OpenAPI de l'API (<code>dast/openapi.template.yaml</code>). Le scan est <b>authentifié</b> : <code>dast/zap_scan.sh</code> se connecte avec le compte fictif alice et ZAP injecte le cookie de session (replacer) dans chaque requête, sinon <code>/api/search</code> renverrait 401 et l'injection resterait invisible. <b>Périmètre :</b> <code>scripts/run_zap.sh</code> refuse toute cible autre que localhost ; en CI, la cible est le service éphémère <code>app</code> du job.</p>
+<!--DAST_PROOF-->
+
+<h2>10. Observabilité et réponse à incident</h2>
+<p>Le backend écrit sur stdout des <b>journaux JSON</b> (<code>ts</code>, <code>level</code>, <code>event</code>, <code>user</code>, <code>ip</code>, <code>path</code>), sans mot de passe, jeton, note ni message SQL. Événements : <code>login_success</code>, <code>login_failed</code>, <code>auth_required</code>, <code>access_denied</code>, <code>sqli_suspected</code>, <code>search_error</code>, <code>grade_created</code>. <code>sqli_suspected</code> est une <b>détection</b> par motifs (<code>security_utils.py</code>), pas une protection : la protection, c'est la requête paramétrée. Promtail collecte les journaux des pods, Loki les stocke, et Grafana affiche le tableau de bord « EduGrade — Sécurité applicative » (compteurs, tendance par type d'événement, top IP et utilisateurs, flux des événements).</p>
+<!--OBS_PROOF-->
+<table>
+<tr><th>Phase</th><th>Actions sur l'attaque fictive (injection SQL par le compte alice)</th></tr>
+<tr><td><b>Détecter</b></td><td>Alerte si plus de 3 <code>sqli_suspected</code> en 5 min (requête LogQL du tableau de bord) ; identifier le compte, l'IP et la plage horaire dans Loki.</td></tr>
+<tr><td><b>Contenir</b></td><td>Désactiver le compte, invalider toutes les sessions (<code>create-secrets.sh --rotate</code>) ; si besoin, isoler le pod (NetworkPolicy deny-all) ou réduire le Deployment.</td></tr>
+<tr><td><b>Éradiquer</b></td><td>Corriger la cause (requête paramétrée, V1), ajouter un test et une règle SAST, passer le pipeline complet, publier l'image corrigée.</td></tr>
+<tr><td><b>Rétablir</b></td><td>Déployer l'image analysée (<code>rollout</code>), test de fumée, rejouer le DAST, surveillance renforcée 48 h ; changer les mots de passe si des hachages ont fuité.</td></tr>
+<tr><td><b>Enseignements</b></td><td>Revue post-incident : cause racine, délai de détection, mise à jour du modèle de menace et de la politique de blocage, formation.</td></tr>
+</table>
+
+<h2>11. Limites</h2>
+<ul>
+<li><b>Un pipeline vert ne garantit pas la sécurité.</b> Le SAST n'a <b>pas</b> détecté l'IDOR (V2) : c'est une faille de logique métier, couverte seulement par les tests et la revue. ZAP ne teste que ce que décrit l'OpenAPI.</li>
+<li><b>Scores en contexte.</b> Un CVSS « HIGH » de Trivy porte sur le paquet, pas sur notre usage. À l'inverse, <code>--ignore-unfixed</code> laisse passer des CVE sans correctif. Les nombres de résultats dépendent des règles et de la version de la base de vulnérabilités, à la date du scan.</li>
+<li><b>Faux positifs et faux négatifs.</b> La détection <code>sqli_suspected</code> par motifs se contourne (encodage) et peut se déclencher sur un texte légitime.</li>
+<li><b>Environnement local.</b> Pas de TLS, pas de rate limiting sur <code>/login</code>, pas de MFA, image non signée (cosign envisageable), un seul nœud, Loki sans rétention ni authentification, alerte Grafana non reliée à un canal de notification.</li>
+<li>Les comptes de démonstration partagent un mot de passe (<code>SEED_PASSWORD</code>) : c'est acceptable pour un banc de test, jamais en production.</li>
+</ul>
+
+<h2>12. Références</h2>
+<ul>
+<li>OWASP Top 10 (2021) — owasp.org/Top10 ; OWASP Cheat Sheets : SQL Injection Prevention, Authorization, Logging.</li>
+<li>Microsoft, <i>The STRIDE Threat Model</i>.</li>
+<li>Documentation officielle : Semgrep, Gitleaks, Trivy (Aqua Security), OWASP ZAP (API scan), GitLab CI/CD, Kubernetes (Security Context, Network Policies, Pod Security Standards), kind, Calico, Kyverno, Grafana Loki.</li>
+<li>CIS Docker Benchmark ; NIST SP 800-61 r2 (gestion des incidents).</li>
+</ul>
+
+</body>
+</html>

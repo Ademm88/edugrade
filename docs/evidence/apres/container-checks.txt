@@ -1,0 +1,14 @@
+$ docker run --rm --entrypoint id edugrade-backend:1.0.0
+uid=10001(app) gid=10001(app) groups=10001(app)
+
+$ docker run --rm --entrypoint sh edugrade-backend:1.0.0 -c "ls -la /app; test ! -e /app/.git && test ! -e /app/.env"
+total 28
+drwxr-xr-x 1 root root 4096 Nov 29 12:46 .
+drwxr-xr-x 1 root root 4096 Nov 29 12:47 ..
+-rwxr-xr-x 1 root root 9787 Nov 29 12:40 app.py
+-rwxr-xr-x 1 root root  612 Nov 25 14:42 security_utils.py
+drwxr-xr-x 2 root root 4096 Nov 25 14:52 static
+OK : ni .git ni .env dans l image
+
+$ docker inspect --format "{{.Config.User}}"
+10001:10001

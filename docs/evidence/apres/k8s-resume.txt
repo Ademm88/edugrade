@@ -1,0 +1,16 @@
+$ kubectl -n edugrade get pods
+backend-…   1/1   Running        db-0   1/1   Running
+$ kubectl -n edugrade exec deploy/backend -- id
+uid=10001(app) gid=10001(app) groups=10001(app)
+$ kubectl apply -f k8s/30-networkpolicy.yaml
+default-deny-all · allow-ingress-to-backend · allow-backend-egress · allow-db-from-backend
+$ curl localhost:8080/health   (après NetworkPolicy)
+{"status":"ok"}  + connexion alice et lecture des notes : OK
+$ pod non autorisé (app=intrus) -> db:5432
+BLOQUE : db:5432 injoignable (gaierror) - segmentation OK
+$ pod non autorisé -> IP du pod db 192.168.124.200:5432 (sans DNS)
+BLOQUE : injoignable (TimeoutError) - segmentation OK
+$ backend -> Internet (http://1.1.1.1)
+command terminated with exit code 1   (egress refusé)
+$ backend -> db:5432
+db:5432 joignable depuis le backend   (flux autorisé)

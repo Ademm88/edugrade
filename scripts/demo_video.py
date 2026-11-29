@@ -65,6 +65,7 @@ def term(page, title, rel, secs=6.0, max_lines=26):
 
 
 def slow_type(page, sel, text):
+    page.fill(sel, "")
     page.click(sel)
     page.type(sel, text, delay=55)
 

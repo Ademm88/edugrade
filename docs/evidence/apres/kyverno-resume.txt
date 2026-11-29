@@ -1,0 +1,14 @@
+$ kubectl get validatingpolicies
+edugrade-disallow-privilege-escalation     READY true
+edugrade-require-limits-and-pinned-image   READY true
+edugrade-require-non-root                  READY true
+$ kubectl -n edugrade run root-test (runAsUser 0)
+Error: admission webhook denied the request:
+  edugrade-disallow-privilege-escalation failed
+  edugrade-require-limits-and-pinned-image failed
+  edugrade-require-non-root : runAsUser ne peut pas valoir 0
+$ kubectl -n edugrade run latest-test --image=busybox:latest
+Error: admission webhook denied the request:
+  runAsNonRoot obligatoire · limites obligatoires · tag :latest interdit
+$ kubectl -n edugrade rollout restart deploy/backend
+deployment "backend" successfully rolled out   (pod conforme accepté)

@@ -154,6 +154,8 @@ TERMINALS = [
     ("17-kyverno", "Kyverno : admission refusée pour un pod root", "docs/evidence/apres/kyverno.txt"),
     ("18-journaux", "Journaux JSON du backend : événements de sécurité", "docs/evidence/apres/logs.txt"),
     ("19-trivy-image", "Trivy : analyse de l'image corrigée", "docs/evidence/apres/trivy-image.txt"),
+    ("22-k8s-resume", "Kubernetes : NetworkPolicy et segmentation (extrait de k8s.txt)", "docs/evidence/apres/k8s-resume.txt"),
+    ("23-kyverno-resume", "Kyverno : admission (extrait de kyverno.txt)", "docs/evidence/apres/kyverno-resume.txt"),
 ]
 
 

@@ -44,6 +44,9 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
           readinessProbe:
             exec: { command: ["pg_isready", "-U", "edugrade", "-d", "edugrade"] }
             initialDelaySeconds: 5

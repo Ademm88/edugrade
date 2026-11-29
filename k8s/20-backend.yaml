@@ -46,6 +46,9 @@ spec:
             - name: SECRET_KEY
               valueFrom:
                 secretKeyRef: { name: edugrade-secrets, key: SECRET_KEY }
+            - name: SEED_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: edugrade-secrets, key: SEED_PASSWORD }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

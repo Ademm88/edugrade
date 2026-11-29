@@ -11,3 +11,7 @@ nodes:
       - containerPort: 30080
         hostPort: 8080
         protocol: TCP
+      # Grafana (observabilité) : http://localhost:3000
+      - containerPort: 30300
+        hostPort: 3000
+        protocol: TCP

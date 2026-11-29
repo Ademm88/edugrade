@@ -1,0 +1,90 @@
+# BONUS 4.5 — Contrôle d'admission Kyverno (mode Enforce) sur le namespace edugrade.
+# Installation :
+#   helm repo add kyverno https://kyverno.github.io/kyverno/
+#   helm install kyverno kyverno/kyverno -n kyverno --create-namespace
+#   kubectl apply -f k8s/40-kyverno-policies.yaml
+# Preuve : kubectl -n edugrade run root-test --image=busybox --overrides='{"spec":{"securityContext":{"runAsUser":0}}}' -- sleep 1
+#          → refusé par l'admission controller.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: edugrade-require-non-root
+  annotations:
+    policies.kyverno.io/description: Les pods du namespace edugrade doivent s'exécuter sans droits root.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: run-as-non-root
+      match:
+        any:
+          - resources: { kinds: [Pod], namespaces: [edugrade] }
+      validate:
+        message: "runAsNonRoot: true est obligatoire (pod ou conteneurs) et runAsUser ne peut pas valoir 0."
+        anyPattern:
+          - spec:
+              securityContext:
+                runAsNonRoot: true
+                =(runAsUser): ">0"
+              containers:
+                - =(securityContext):
+                    =(runAsNonRoot): true
+                    =(runAsUser): ">0"
+          - spec:
+              containers:
+                - securityContext:
+                    runAsNonRoot: true
+                    =(runAsUser): ">0"
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: edugrade-disallow-privilege-escalation
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: no-privileged-no-escalation
+      match:
+        any:
+          - resources: { kinds: [Pod], namespaces: [edugrade] }
+      validate:
+        message: "Conteneurs privilégiés et allowPrivilegeEscalation interdits."
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  allowPrivilegeEscalation: false
+                  =(privileged): false
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: edugrade-require-limits-and-pinned-image
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: resource-limits
+      match:
+        any:
+          - resources: { kinds: [Pod], namespaces: [edugrade] }
+      validate:
+        message: "Limites CPU et mémoire obligatoires (protection contre le déni de service)."
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  limits:
+                    memory: "?*"
+                    cpu: "?*"
+    - name: no-latest-tag
+      match:
+        any:
+          - resources: { kinds: [Pod], namespaces: [edugrade] }
+      validate:
+        message: "Le tag :latest est interdit : utiliser une version figée (traçabilité de l'image analysée)."
+        pattern:
+          spec:
+            containers:
+              - image: "!*:latest"

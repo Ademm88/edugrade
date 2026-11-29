@@ -127,7 +127,9 @@ def main():
              "Injection SQL, IDOR et divulgation d'erreur : avant / après correction.", 3)
         term(page, "AVANT — image vulnérable v0-vulnerable", "docs/evidence/avant/attack_demo.txt", 7)
         term(page, "APRÈS — application corrigée sur Kubernetes", "docs/evidence/apres/attack_demo.txt", 6)
+        page.request.post(APP + "/logout")  # la session enseignant est encore ouverte
         page.goto(APP)
+        page.wait_for_selector("#auth:not(.hidden)", timeout=30000)
         slow_type(page, "#u", "alice")
         slow_type(page, "#p", SEED)
         page.click("button[type=submit]")
@@ -150,8 +152,11 @@ def main():
             page.fill("input[name=password]", GRAFANA_PW)
             page.click("button[type=submit]")
             page.wait_for_timeout(2500)
-            page.goto(GRAFANA + "/d/edugrade-sec/edugrade?orgId=1&from=now-1h&to=now&kiosk")
-            page.wait_for_timeout(7000)
+            url = GRAFANA + "/d/edugrade-sec/edugrade?orgId=1&from=now-1h&to=now&kiosk"
+            page.goto(url)
+            page.wait_for_timeout(15000)
+            page.goto(url)  # 2e chargement : requêtes Loki en cache
+            page.wait_for_timeout(12000)
             caption(page, "Tableau de bord Grafana : injections, accès refusés, échecs de connexion", 6)
 
         card(page, "RÉPONSE À INCIDENT", "Détecter → contenir → éradiquer → rétablir → enseigner",

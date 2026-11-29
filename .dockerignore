@@ -1,0 +1,19 @@
+# Exigence 4.1 : ni secret ni répertoire .git dans le contexte de build / l'image
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+**/__pycache__
+**/*.pyc
+.pytest_cache
+reports
+image.tar
+*.key
+*.pem
+*.json
+docs
+k8s
+scripts
+policy
+observability

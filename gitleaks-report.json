@@ -1,0 +1,42 @@
+[
+ {
+  "RuleID": "edugrade-api-key",
+  "Description": "Clé d'API EduGrade (fictive)",
+  "StartLine": 27,
+  "EndLine": 27,
+  "StartColumn": 49,
+  "EndColumn": 79,
+  "Match": "REDACTED",
+  "Secret": "REDACTED",
+  "File": "/src/app/app.py",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 4.6072645,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "/src/app/app.py:edugrade-api-key:27"
+ },
+ {
+  "RuleID": "edugrade-api-key",
+  "Description": "Clé d'API EduGrade (fictive)",
+  "StartLine": 16,
+  "EndLine": 16,
+  "StartColumn": 14,
+  "EndColumn": 45,
+  "Match": "REDACTED",
+  "Secret": "REDACTED",
+  "File": "/src/app/__pycache__/app.cpython-313.pyc",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 4.60141,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "/src/app/__pycache__/app.cpython-313.pyc:edugrade-api-key:16"
+ }
+]

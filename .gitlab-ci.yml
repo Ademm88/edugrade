@@ -1,0 +1,76 @@
+# Pipeline DevSecOps EduGrade — politique de blocage : voir policy/SECURITY_POLICY.md
+stages: [test, sast, secrets, deps, build, image-scan, push]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE/backend
+  TAG: $CI_COMMIT_SHORT_SHA
+
+unit-tests:
+  stage: test
+  image: python:3.11-slim
+  script:
+    - pip install --no-cache-dir -r app/requirements-dev.txt
+    - pytest -q tests/
+
+semgrep-sast:
+  stage: sast
+  image: semgrep/semgrep:latest
+  script:
+    # Bloque sur toute découverte de sévérité ERROR
+    - semgrep scan --config p/python --config p/flask --config p/owasp-top-ten --severity ERROR --error --json-output=semgrep.json app/
+  artifacts:
+    when: always
+    paths: [semgrep.json]
+
+gitleaks:
+  stage: secrets
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  script:
+    # --redact : la valeur du secret n'est jamais affichée
+    - gitleaks detect --source . --config .gitleaks.toml --redact --exit-code 1 --report-format json --report-path gitleaks.json
+  artifacts:
+    when: always
+    paths: [gitleaks.json]
+
+trivy-deps:
+  stage: deps
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    # Bloque sur CRITICAL, et sur HIGH ayant un correctif disponible
+    - trivy fs --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 app/requirements.txt
+
+build-image:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  script:
+    - docker build -t $IMAGE:$TAG .
+    - docker save $IMAGE:$TAG -o image.tar
+  artifacts:
+    paths: [image.tar]
+    expire_in: 1 day
+
+trivy-image:
+  stage: image-scan
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy image --input image.tar --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
+  needs: [build-image]
+
+push-image:
+  stage: push
+  image: docker:27
+  services: [docker:27-dind]
+  script:
+    - docker load -i image.tar
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+    - docker push $IMAGE:$TAG
+  needs: [build-image, trivy-image]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

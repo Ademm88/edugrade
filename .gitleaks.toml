@@ -1,0 +1,15 @@
+title = "EduGrade - configuration Gitleaks"
+
+[extend]
+useDefault = true
+
+# Règle personnalisée : clé d'API fictive du projet (format eg_live_ + 16 caractères alphanumériques ou plus)
+[[rules]]
+id = "edugrade-api-key"
+description = "Clé d'API EduGrade (fictive)"
+regex = '''eg_live_[A-Za-z0-9]{16,}'''
+keywords = ["eg_live_"]
+
+[allowlist]
+description = "Fichiers de documentation sans valeur réelle"
+paths = ['''docs/.*\.md''', '''README\.md''']

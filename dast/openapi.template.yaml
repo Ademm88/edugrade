@@ -1,0 +1,31 @@
+# Description OpenAPI de l'API EduGrade, utilisée par ZAP (zap-api-scan.py) pour cibler
+# précisément les paramètres à tester. __TARGET__ est remplacé par l'URL de l'instance de test.
+openapi: 3.0.3
+info:
+  title: EduGrade API (instance de test)
+  version: "1.0"
+servers:
+  - url: __TARGET__
+paths:
+  /health:
+    get:
+      responses: { "200": { description: OK } }
+  /api/my-grades:
+    get:
+      responses: { "200": { description: Notes de l'utilisateur connecté } }
+  /api/search:
+    get:
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, example: Maths }
+      responses: { "200": { description: Résultats } }
+  /api/grades/{grade_id}:
+    get:
+      parameters:
+        - name: grade_id
+          in: path
+          required: true
+          schema: { type: integer, example: 1 }
+      responses: { "200": { description: Une note } }

@@ -1,0 +1,52 @@
+﻿services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: edugrade
+      POSTGRES_USER: edugrade
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?dÃ©finir DB_PASSWORD dans .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edugrade -d edugrade"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: edugrade
+      DB_USER: edugrade
+      DB_PASSWORD: ${DB_PASSWORD:?dÃ©finir DB_PASSWORD dans .env}
+      SECRET_KEY: ${SECRET_KEY:?dÃ©finir SECRET_KEY dans .env}
+      SEED_PASSWORD: ${SEED_PASSWORD:-Passw0rd!demo}
+    ports:
+      - "8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /dev/shm
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  tests:
+    build:
+      context: .
+      target: test
+    image: edugrade-tests:local
+    profiles:
+      - test
+
+volumes:
+  dbdata:
+

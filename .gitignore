@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+reports/
+image.tar
+*.key
+*.pem
+.pytest_cache/

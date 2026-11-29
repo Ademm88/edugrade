@@ -23,8 +23,8 @@ from security_utils import looks_like_sqli
 
 app = Flask(__name__, static_folder="static")
 
-# V3 : valeur de repli FICTIVE codée en dur (secret de test exposé)
-app.secret_key = os.environ.get("SECRET_KEY", "REDACTED")
+# V3 corrigé : aucune valeur de repli, le démarrage échoue si SECRET_KEY est absente
+app.secret_key = os.environ["SECRET_KEY"]
 
 
 # ---------------------------------------------------------------- journaux JSON

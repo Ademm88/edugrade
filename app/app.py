@@ -159,14 +159,22 @@ def my_grades():
 
 @app.get("/api/grades/<int:grade_id>")
 def get_grade(grade_id):
-    """V2 : aucune vérification que la note appartient à l'utilisateur connecté."""
+    """V2 corrigé : un étudiant ne lit que ses propres notes ; l'enseignant lit tout.
+
+    Une note d'autrui renvoie 404 (et non 403) pour ne pas révéler son existence.
+    """
     denied = require_login()
     if denied:
         return denied
     with get_db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
         cur.execute("SELECT id, student_id, course, grade, comment FROM grades WHERE id=%s", (grade_id,))
         row = cur.fetchone()
+    user = current_user()
+    if row and user["role"] != "teacher" and row["student_id"] != user["id"]:
+        audit("access_denied", logging.WARNING, user=user["username"], path=request.path, grade_id=grade_id)
+        row = None
     return (jsonify(row), 200) if row else (jsonify(error="introuvable"), 404)
+
 
 
 @app.get("/api/search")

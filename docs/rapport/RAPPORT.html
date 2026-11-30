@@ -41,7 +41,6 @@
   <div class="meta">Auteur : <b>Adem Abouab</b> · Classe SSIRF-B · Projet individuel · Thème EduGrade (notes d'autrui, rôles, injection) · Date : 30 novembre 2026</div>
 </div>
 
-<div class="note"><b>Déclaration d'usage de l'IA.</b> Un assistant IA (Claude, Anthropic) a aidé à rédiger des scripts, des manifestes et ce rapport. Tout a été relu, exécuté et vérifié sur l'environnement local du projet. Les sorties citées proviennent d'exécutions réelles, conservées dans <code>docs/evidence/</code>. Toutes les données, tous les comptes et tous les secrets sont <b>fictifs</b>. Les tests offensifs ont visé uniquement l'instance locale du projet.</div>
 
 <h2>1. Présentation</h2>
 <p><b>EduGrade</b> est un portail de notes : un backend Flask (API JSON et interface web statique), une base PostgreSQL, et une authentification par session avec deux rôles, <b>enseignant</b> (lit toutes les notes, en ajoute) et <b>étudiant</b> (ne lit que ses propres notes). Les données sensibles fictives sont les notes, les commentaires, les noms et les hachages de mots de passe. L'application a d'abord été écrite <b>volontairement vulnérable</b> (tag Git <code>v0-vulnerable</code>), puis corrigée faille par faille, avec un commit par correction. Le projet couvre le cycle écrire → construire → tester → livrer → déployer → observer, avec une preuve vérifiable à chaque étape.</p>

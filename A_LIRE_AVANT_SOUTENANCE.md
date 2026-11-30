@@ -9,7 +9,7 @@
 | Architecture | Rapport §2 (schéma commenté) et README |
 | Pipeline + politique | `.github/workflows/devsecops.yml`, `policy/SECURITY_POLICY.md` (variante `.gitlab-ci.yml`) |
 | Déploiement | `k8s/` (namespace, Postgres, backend, NetworkPolicy, Kyverno), `scripts/create-secrets.sh` |
-| **Présentation (slides)** | https://claude.ai/artifact/MAngbWEmjnRGzoNa3Nauvm (16 slides ; menu Partager › Exporter → PowerPoint ou PDF) |
+| **Présentation (slides)** | `docs/presentation/SOUTENANCE_EduGrade_Adem_Abouab.pptx` (PowerPoint, notes de l'orateur incluses) et `.pdf` · version en ligne : https://claude.ai/artifact/MAngbWEmjnRGzoNa3Nauvm |
 | **Vidéo de démonstration (plan B)** | `docs/demo/demo-edugrade.webm` (3 min 24, ouvrir avec Edge, Chrome ou VLC). Dans la vidéo, les panneaux Grafana n'ont pas fini de charger : montrer plutôt la capture du rapport (Figure 10) ou Grafana en direct. Pour la réenregistrer : `python scripts/demo_video.py` (fermer les autres programmes avant, il faut de la RAM). |
 | Script de la démo en direct | `docs/DEMO.md` (les 8 étapes imposées, commandes exactes) |
 | Fiche de contribution | `docs/CONTRIBUTION.md` (compléter l'autoévaluation /20) |

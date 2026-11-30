@@ -1,0 +1,11 @@
+<section id="limites">
+<p class="eyebrow">12 · LIMITES</p>
+<h2>Un pipeline vert n’est pas une garantie</h2>
+<div class="grid2">
+<div class="card rise" style="--i:0"><x-icon name="Warning" style="width:48px;height:48px;color:#E0663C"></x-icon><h3>Angles morts des outils</h3><p>Le SAST n’a pas vu l’IDOR (V2), une faille de logique métier. ZAP ne teste que ce que décrit l’OpenAPI.</p></div>
+<div class="card rise" style="--i:1"><x-icon name="Chart" style="width:48px;height:48px;color:#E0663C"></x-icon><h3>Scores hors contexte</h3><p>Un CVSS HIGH vise le paquet, pas notre usage. --ignore-unfixed laisse passer des CVE sans correctif.</p></div>
+<div class="card rise" style="--i:2"><x-icon name="Search" style="width:48px;height:48px;color:#E0663C"></x-icon><h3>Faux positifs et négatifs</h3><p>La détection par motifs se contourne par encodage et peut se déclencher sur un texte légitime.</p></div>
+<div class="card rise" style="--i:3"><x-icon name="Tool" style="width:48px;height:48px;color:#E0663C"></x-icon><h3>Banc de test local</h3><p>Pas de TLS, de rate limiting, de MFA ni de signature d’image ; un seul nœud ; Loki sans authentification.</p></div>
+</div>
+<aside>Améliorations : rate limiting sur /login, cosign pour signer l’image, TLS via un Ingress, alerte Grafana reliée à un canal, SIEM.</aside>
+</section>

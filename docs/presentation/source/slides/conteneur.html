@@ -1,0 +1,11 @@
+<section id="conteneur" class="dark">
+<p class="eyebrow">05 · CONTENEUR DURCI</p>
+<h2>Une image minimale qui ne tourne jamais en root</h2>
+<div class="grid2">
+<div class="card rise" style="--i:0"><h3>Construction en 3 étapes</h3><p>builder → runtime → test, sur python:3.11-slim. pip, setuptools et wheel retirés de l’image finale.</p><p class="ok">pip absent de l’image</p></div>
+<div class="card rise" style="--i:1"><h3>Utilisateur non privilégié</h3><p>USER 10001:10001 ; le code appartient à root et l’application ne peut que le lire.</p><p class="ok">id → uid=10001(app)</p></div>
+<div class="card rise" style="--i:2"><h3>Ni secret ni .git</h3><p>.dockerignore, contrôles dans le pipeline et Trivy en mode secret sur les couches.</p><p class="ok">/app : app.py, security_utils.py, static</p></div>
+<div class="card rise" style="--i:3"><h3>Exécution restreinte</h3><p>Système de fichiers en lecture seule, cap_drop ALL, no-new-privileges, tmpfs, healthcheck.</p><p class="ok">Compose et Kubernetes</p></div>
+</div>
+<aside>Les preuves sont dans docs/evidence/apres/container-checks.txt et dans le job build-image, qui échoue si l’uid vaut 0 ou si .git ou .env sont présents.</aside>
+</section>

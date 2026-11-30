@@ -1,0 +1,7 @@
+<section id="grafana" class="dark">
+<p class="eyebrow">11 BIS · TÉLÉMÉTRIE</p>
+<h2>L’attaque fictive dans Grafana</h2>
+<img src="/_blob/ae60b43092b50f3a930cabb932a65f8f" alt="Tableau de bord Grafana EduGrade : compteurs d’injections SQL, d’accès refusés et d’échecs de connexion, tendance par type, top IP et journal JSON" class="rise" style="--i:0;width:1664px;height:620px;object-fit:contain;border-radius:12px">
+<p class="footer">Promtail → Loki → Grafana · requête : {namespace="edugrade"} | json | event="sqli_suspected"</p>
+<aside>Après l’attaque scriptée : compteurs sqli_suspected, access_denied et login_failed, tendance par type d’événement, top IP/utilisateurs et journal JSON, sans aucun secret.</aside>
+</section>

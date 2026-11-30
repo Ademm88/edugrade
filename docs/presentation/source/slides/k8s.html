@@ -1,0 +1,11 @@
+<section id="k8s">
+<p class="eyebrow">09 · KUBERNETES DURCI</p>
+<h2>Segmenté, sans root, et l’application fonctionne toujours</h2>
+<div class="grid3">
+<div class="card rise" style="--i:0"><x-icon name="Lock" style="width:52px;height:52px;color:#E0663C"></x-icon><h3>securityContext</h3><p>runAsNonRoot, uid 10001, seccomp RuntimeDefault, rootfs en lecture seule, drop ALL, pas d’escalade, limites CPU et mémoire.</p></div>
+<div class="card rise" style="--i:1"><x-icon name="Globe" style="width:52px;height:52px;color:#E0663C"></x-icon><h3>NetworkPolicy</h3><p>deny-all en entrée et en sortie, puis seulement : utilisateur → backend:8000, backend → db:5432 et DNS.</p></div>
+<div class="card rise" style="--i:2"><x-icon name="Verified" style="width:52px;height:52px;color:#E0663C"></x-icon><h3>Kyverno (bonus)</h3><p>Admission refusée pour un pod root, privilégié, sans limites ou avec le tag :latest.</p></div>
+</div>
+<p>kind sans CNI par défaut, avec <b>Calico</b> : kindnet n’applique pas les NetworkPolicy. Un pod non autorisé n’atteint pas db:5432 (délai dépassé), alors que /health répond toujours.</p>
+<aside>Démonstration : kubectl exec deploy/backend -- id, puis un pod busybox qui tente db:5432 et échoue, puis un pod root refusé par Kyverno.</aside>
+</section>

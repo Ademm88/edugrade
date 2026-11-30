@@ -1,0 +1,14 @@
+<section id="failles">
+<p class="eyebrow">04 · FAILLES INITIALES</p>
+<h2>Cinq failles, quatre catégories OWASP, toutes corrigées</h2>
+<table>
+<tr><th style="width:8%">ID</th><th style="width:30%">Faille et emplacement</th><th style="width:34%">Preuve avant (réelle)</th><th style="width:28%">Correction</th></tr>
+<tr><td>V1</td><td>Injection SQL, /api/search</td><td>UNION → 4 comptes et leurs hachages</td><td>Requête paramétrée</td></tr>
+<tr><td>V2</td><td>IDOR, /api/grades/&lt;id&gt;</td><td>alice lit la note de bob (HTTP 200)</td><td>Contrôle du propriétaire, 404</td></tr>
+<tr><td>V3</td><td>Clé de session codée en dur</td><td>Gitleaks : 1 fuite (REDACTED)</td><td>Variable obligatoire et rotation</td></tr>
+<tr><td>V4</td><td>Dépendances anciennes</td><td>Trivy : HIGH/CRITICAL corrigeables</td><td>Versions à jour</td></tr>
+<tr><td>V5</td><td>Erreur SQL renvoyée au client</td><td>« unterminated quoted string » et la requête</td><td>Message générique</td></tr>
+</table>
+<p>Chaque faille a été démontrée <b>uniquement sur notre instance</b>, corrigée dans son propre commit, puis testée à nouveau (11 tests pytest).</p>
+<aside>Les catégories : A01 contrôle d’accès, A02/A05 secret et configuration, A03 injection, A06 composants vulnérables. Les hachages sont tronqués dans les preuves.</aside>
+</section>

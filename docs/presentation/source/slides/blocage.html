@@ -1,0 +1,12 @@
+<section id="blocage" class="dark">
+<p class="eyebrow">07 · PREUVE DU BLOCAGE</p>
+<h2>Les mêmes scanners : rouge avant, vert après</h2>
+<div class="grid3" style="gap:24px">
+<div class="card rise" style="--i:0"><p class="tag">SEMGREP · SAST</p><div class="row" style="align-items:baseline;gap:24px"><p class="big">1</p><p style="font-size:44px">→</p><p class="big ok">0</p></div><p>Résultat ERROR : tainted-sql-string (V1)</p></div>
+<div class="card rise" style="--i:1"><p class="tag">GITLEAKS · SECRETS</p><div class="row" style="align-items:baseline;gap:24px"><p class="big">1</p><p style="font-size:44px">→</p><p class="big ok">0</p></div><p>Fuite sur tout l’historique, valeur masquée (V3)</p></div>
+<div class="card rise" style="--i:2"><p class="tag">TRIVY · DÉPENDANCES</p><div class="row" style="align-items:baseline;gap:24px"><p class="big">13</p><p style="font-size:44px">→</p><p class="big ok">0</p></div><p>HIGH corrigeables : Flask, Werkzeug, gunicorn, urllib3 (V4)</p></div>
+</div>
+<p>Blocage réel sur GitHub : le premier pipeline a été <b>arrêté par Trivy</b> (CVE HIGH dans libzstd1, image de base). Correctifs Debian appliqués, pipeline vert. En direct : un secret fictif <span class="mono">eg_live_…</span> fait échouer Gitleaks.</p>
+<p class="footer">Avant : tag v0-vulnerable · après : HEAD · scans du 29/11/2026 (docs/evidence/)</p>
+<aside>En orange l’état initial, en vert après correction. Ces nombres dépendent des règles et de la base de vulnérabilités du jour : ce sont des indicateurs, pas une garantie.</aside>
+</section>

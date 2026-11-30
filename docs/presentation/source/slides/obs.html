@@ -1,0 +1,14 @@
+<section id="obs" class="dark">
+<p class="eyebrow">11 · OBSERVABILITÉ ET RÉPONSE</p>
+<h2>L’attaque est visible, la réponse est prête</h2>
+<div class="card rise" style="--i:0;flex:none"><p class="mono" style="font-size:24px;color:#F4F6F3">{"level": "WARNING", "event": "sqli_suspected", "user": "alice", "ip": "172.18.0.1", "path": "/api/search"}</p><p style="font-size:24px">Journal JSON réel : ni mot de passe, ni jeton, ni note, ni message SQL. Promtail → Loki → tableau de bord Grafana.</p></div>
+<div class="steps rise" style="--i:1">
+<div class="step"><p class="n">Détecter</p><p>&gt; 3 sqli_suspected en 5 min</p></div>
+<div class="step"><p class="n">Contenir</p><p>Compte désactivé, sessions invalidées</p></div>
+<div class="step"><p class="n">Éradiquer</p><p>Requête paramétrée, test, pipeline</p></div>
+<div class="step"><p class="n">Rétablir</p><p>Image analysée, DAST rejoué</p></div>
+<div class="step"><p class="n">Enseigner</p><p>Cause racine, modèle de menace</p></div>
+</div>
+<p>Autres détections : access_denied (IDOR), login_failed (force brute), search_error.</p>
+<aside>sqli_suspected est une détection par motifs, pas une protection : la protection, c’est la requête paramétrée. La détection se contourne, d’où la défense en profondeur.</aside>
+</section>

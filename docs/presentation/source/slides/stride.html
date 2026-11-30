@@ -1,0 +1,15 @@
+<section id="stride">
+<p class="eyebrow">03 · MODÈLE DE MENACE</p>
+<h2>STRIDE rapproché de l’OWASP Top 10</h2>
+<table>
+<tr><th style="width:22%">STRIDE</th><th style="width:38%">Menace</th><th style="width:12%">Faille</th><th style="width:28%">OWASP 2021</th></tr>
+<tr><td>Spoofing</td><td>Forger une session avec la clé connue</td><td>V3</td><td>A02, A05</td></tr>
+<tr><td>Tampering</td><td>Injection SQL dans la recherche</td><td>V1</td><td>A03 Injection</td></tr>
+<tr><td>Repudiation</td><td>Attaque sans trace</td><td>—</td><td>A09 Journalisation</td></tr>
+<tr><td>Info. disclosure</td><td>Notes d’autrui, erreurs SQL affichées</td><td>V2, V5</td><td>A01, A05</td></tr>
+<tr><td>Denial of service</td><td>Force brute, requêtes lourdes</td><td>résiduel</td><td>A04, A07</td></tr>
+<tr><td>Elevation</td><td>Étudiant vers enseignant, conteneur root</td><td>V1, V2</td><td>A01</td></tr>
+<tr><td>Chaîne de livraison</td><td>Dépendances vulnérables, secret dans l’image</td><td>V4</td><td>A06, A08</td></tr>
+</table>
+<aside>Les actifs : notes, comptes, clé de session, accès à la base. Les frontières de confiance : utilisateur → backend, backend → base, pipeline → registre → cluster.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="dast">
+<p class="eyebrow">10 · DAST · OWASP ZAP AUTHENTIFIÉ</p>
+<h2>Constatées avant, absentes après</h2>
+<table>
+<tr><th style="width:34%">Alerte ZAP</th><th style="width:14%">Faille</th><th style="width:26%">Avant (v0-vulnerable)</th><th style="width:26%">Après (1.0.1)</th></tr>
+<tr><td>SQL Injection (40018)</td><td>V1</td><td style="color:#C0502A">FAIL : /api/search?q='</td><td style="color:#2E8B57">Absente</td></tr>
+<tr><td>Erreur serveur 500 (100000)</td><td>V5</td><td style="color:#C0502A">Erreur SQL renvoyée</td><td style="color:#2E8B57">Message générique</td></tr>
+<tr><td>X-Content-Type-Options (10021)</td><td>config.</td><td style="color:#C0502A">Manquant sur 4 URL</td><td style="color:#2E8B57">Présent (CSP, DENY)</td></tr>
+</table>
+<div class="grid2">
+<div class="card rise" style="--i:0"><h3>Scan authentifié</h3><p>Connexion scriptée avec le compte fictif alice, cookie injecté dans chaque requête : sans cela, /api/search renverrait 401 et l’injection resterait invisible.</p></div>
+<div class="card rise" style="--i:1"><h3>Dans le pipeline</h3><p>Le job DAST lance l’image analysée et PostgreSQL, puis ZAP. Il échoue sur une alerte FAIL ; il est vert sur la version corrigée.</p></div>
+</div>
+<p class="footer">Périmètre : localhost ou instance éphémère du job, uniquement · rapports dans docs/evidence/</p>
+<aside>L’IDOR (V2) n’est pas détecté par ZAP : c’est une faille de logique. Elle est prouvée par l’attaque scriptée et par les tests unitaires.</aside>
+</section>

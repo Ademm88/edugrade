@@ -1,0 +1,24 @@
+<section id="pipeline">
+<p class="eyebrow">06 · PIPELINE CI/CD</p>
+<h2>Neuf étapes, une politique de blocage écrite</h2>
+<div class="steps rise">
+<div class="step"><p class="n">1</p><p>tests</p></div>
+<div class="step"><p class="n">2</p><p>Semgrep</p></div>
+<div class="step"><p class="n">3</p><p>Gitleaks</p></div>
+<div class="step"><p class="n">4</p><p>Trivy deps</p></div>
+<div class="step"><p class="n">5</p><p>build</p></div>
+<div class="step"><p class="n">6</p><p>Trivy image</p></div>
+<div class="step"><p class="n">7</p><p>push</p></div>
+<div class="step"><p class="n">8</p><p>deploy test</p></div>
+<div class="step"><p class="n">9</p><p>ZAP</p></div>
+</div>
+<table>
+<tr><th style="width:24%">Contrôle</th><th style="width:40%">Échec si…</th><th style="width:36%">Pourquoi</th></tr>
+<tr><td>Gitleaks</td><td>≥ 1 secret, sur tout l’historique</td><td>Un secret poussé est compromis</td></tr>
+<tr><td>Semgrep</td><td>≥ 1 résultat ERROR</td><td>WARNING suivis sans bloquer</td></tr>
+<tr><td>Trivy</td><td>CRITICAL, ou HIGH corrigeable</td><td>On ne bloque pas sur l’impossible</td></tr>
+<tr><td>ZAP</td><td>SQLi ou divulgation d’erreur</td><td>Faille confirmée en dynamique</td></tr>
+</table>
+<p class="footer">GitHub Actions (variante GitLab CI fournie) · policy/SECURITY_POLICY.md · exceptions datées et justifiées</p>
+<aside>Les secrets d’exécution sont des variables CI masquées et protégées. L’image n’est publiée que si tout est vert ; le DAST tourne sur une instance éphémère lancée comme service du job.</aside>
+</section>

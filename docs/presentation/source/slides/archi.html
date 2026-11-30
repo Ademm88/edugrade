@@ -1,0 +1,16 @@
+<section id="archi">
+<p class="eyebrow">02 · ARCHITECTURE</p>
+<h2>Du push au cluster, chaque étape contrôlée</h2>
+<div class="row" style="align-items:stretch;gap:16px">
+<div class="card rise" style="--i:0;flex:0.8"><p class="tag">SOURCE</p><h3>Dépôt GitHub</h3><p>Code, Dockerfile, manifestes, politique</p></div>
+<x-shape kind="arrow-right" style="background:#E0663C;width:56px;height:28px;align-self:center"></x-shape>
+<div class="card rise" style="--i:1;flex:1.4"><p class="tag">PIPELINE BLOQUANT</p><h3>GitHub Actions</h3><p>Tests, Semgrep, Gitleaks, Trivy (dépendances, image, secrets), déploiement de test, ZAP</p></div>
+<x-shape kind="arrow-right" style="background:#E0663C;width:56px;height:28px;align-self:center"></x-shape>
+<div class="card rise" style="--i:2;flex:0.8"><p class="tag">IMAGE</p><h3>GHCR</h3><p>Seule une image analysée est publiée</p></div>
+</div>
+<div class="row" style="gap:16px">
+<div class="card rise" style="--i:3;flex:1.6;background:#0F1B2D;border-color:#0F1B2D"><p class="tag">KUBERNETES · kind + Calico</p><h3 style="color:#F4F6F3">backend (uid 10001) → db:5432 uniquement</h3><p style="color:#B9C6D6">NetworkPolicy deny-all, securityContext restrictif, Secret hors dépôt, Kyverno</p></div>
+<div class="card rise" style="--i:4"><p class="tag">OBSERVER</p><h3>Promtail → Loki → Grafana</h3><p>Événements de sécurité et alerte</p></div>
+</div>
+<aside>Le développeur pousse ; le pipeline contrôle, construit et publie ; Kubernetes déploie ; les journaux remontent dans Loki et Grafana. L’interface web est servie par le backend.</aside>
+</section>

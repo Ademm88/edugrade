@@ -6,3 +6,4 @@ image.tar
 *.key
 *.pem
 .pytest_cache/
+docs/mail/
